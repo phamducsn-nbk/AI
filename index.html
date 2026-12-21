@@ -1,684 +1,482 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Xưởng Sáng Tạo AI — Đối Chiếu Sản Phẩm</title>
-  <style>
-    :root {
-      --primary: #0b57d0;
-      --primary-dark: #0842a0;
-      --bg: #f3f6fa;
-      --card: #ffffff;
-      --border: #d0d7de;
-      --text: #1f2328;
-      --muted: #57606a;
-      --ins-bg: #dafbe1;
-      --ins-text: #116329;
-      --del-bg: #ffebe9;
-      --del-text: #82071e;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      padding: 16px;
-      font-family: Arial, Helvetica, sans-serif;
-      font-size: 15px;
-      line-height: 1.5;
-      color: var(--text);
-      background: var(--bg);
-    }
-    .topbar {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px 18px;
-      margin-bottom: 14px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .topbar h1 {
-      margin: 0;
-      font-size: 19px;
-      color: var(--primary);
-    }
-    .student-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
-    .student-bar input,
-    .student-bar select {
-      padding: 8px 10px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-family: Arial, sans-serif;
-      font-size: 14px;
-      background: #fff;
-    }
-    .layout {
-      display: grid;
-      grid-template-columns: 1.25fr 1fr;
-      gap: 16px;
-      align-items: start;
-    }
-    @media (max-width: 900px) {
-      .layout { grid-template-columns: 1fr; }
-    }
-    .panel {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-    }
-    .panel-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .panel-title {
-      margin: 0;
-      font-size: 16px;
-      font-weight: bold;
-    }
-    .badge {
-      background: #e8f0fe;
-      color: var(--primary);
-      font-size: 12px;
-      font-weight: bold;
-      padding: 4px 10px;
-      border-radius: 999px;
-      white-space: nowrap;
-    }
-    label {
-      display: block;
-      font-size: 13px;
-      font-weight: bold;
-      color: var(--muted);
-      margin: 10px 0 5px;
-    }
-    textarea,
-    input[type="text"] {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-family: Arial, sans-serif;
-      font-size: 14px;
-      line-height: 1.5;
-      resize: vertical;
-      background: #fff;
-    }
-    textarea:focus,
-    input[type="text"]:focus,
-    select:focus {
-      outline: 2px solid #a8c7fa;
-      border-color: var(--primary);
-    }
-    .stage {
-      border: 2px solid #93c5fd;
-      border-radius: 10px;
-      padding: 14px;
-      background: #f8fbff;
-      transition: background 0.25s ease, border-color 0.25s ease;
-    }
-    .stage.mode-story { background: #fffbeb; border-color: #f59e0b; }
-    .stage.mode-bilingual { background: #f0fdf4; border-color: #16a34a; }
-    .stage.mode-critique { background: #fef2f2; border-color: #dc2626; }
-    .stats {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin: 12px 0;
-    }
-    .pill {
-      background: #f6f8fa;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px 10px;
-      font-size: 13px;
-      font-weight: bold;
-    }
-    .diff-box {
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: #fff;
-      padding: 12px;
-      min-height: 82px;
-      font-size: 14px;
-      line-height: 1.75;
-    }
-    .ins {
-      background: var(--ins-bg);
-      color: var(--ins-text);
-      padding: 1px 4px;
-      border-radius: 4px;
-      font-weight: bold;
-    }
-    .del {
-      background: var(--del-bg);
-      color: var(--del-text);
-      text-decoration: line-through;
-      padding: 1px 4px;
-      border-radius: 4px;
-    }
-    .presets {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 8px;
-    }
-    .preset-btn {
-      border: 1px solid #c4c7c5;
-      background: #f0f4f9;
-      color: var(--text);
-      padding: 6px 10px;
-      border-radius: 8px;
-      font-size: 13px;
-      cursor: pointer;
-    }
-    .preset-btn:hover { background: #e2e9f2; }
-    .btn-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 12px;
-    }
-    .btn {
-      border: none;
-      border-radius: 8px;
-      padding: 9px 13px;
-      font-family: Arial, sans-serif;
-      font-size: 14px;
-      font-weight: bold;
-      cursor: pointer;
-    }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover { background: var(--primary-dark); }
-    .btn-success { background: #1a7f37; color: #fff; }
-    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
-    .btn-outline:hover { background: #f6f8fa; }
-    .history-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 8px;
-    }
-    .history-chip {
-      font-size: 12px;
-      padding: 4px 8px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: #f6f8fa;
-      cursor: pointer;
-    }
-    .status {
-      margin-top: 10px;
-      font-size: 13px;
-      font-weight: bold;
-      color: var(--primary);
-    }
-    .note {
-      margin-top: 10px;
-      font-size: 13px;
-      color: var(--muted);
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xưởng sáng tạo AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+
+<script>
+/* ============================================================
+   PHẦN GIÁO VIÊN CHỈNH SỬA (chỉ sửa chữ nằm trong dấu nháy)
+   ============================================================ */
+const CONFIG = {
+  // Tên hiện ở đầu trang
+  TEN_XUONG: "Xưởng sáng tạo AI",
+
+  // Dán link Google Form nộp bài vào đây. Để trống thì nút nộp bài sẽ ẩn.
+  LINK_GOOGLE_FORM: "",
+
+  // Để trống: học sinh chép lời nhắc sang công cụ AI rồi dán code về.
+  // Dán link Apps Script (xem file Code.gs): trang tự gọi AI, bấm là ra sản phẩm.
+  // KHÔNG dán khóa API vào file này, vì ai mở trang cũng đọc được.
+  LINK_APPS_SCRIPT: ""
+};
+</script>
+
+<style>
+:root{
+  --ink:#241a4d; --violet:#5130a8; --violet-dark:#3d2285; --violet-soft:#ece7fa;
+  --muted:#5f5a78; --desk:#e4e8f1; --paper:#fff; --line:#cbd2e2;
+  --rule:#c9dcf0; --red:#c92a3e; --green:#17704a;
+  --sans:"Be Vietnam Pro",system-ui,"Segoe UI",sans-serif;
+  --hand:"Patrick Hand","Be Vietnam Pro",cursive;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{font:400 15px/1.5 var(--sans);color:var(--ink);background:var(--desk)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.5}
+:focus-visible{outline:3px solid #8f74dc;outline-offset:2px}
+h1,h2,p{margin:0}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:8px 15px;border:1px solid var(--line);border-radius:8px;background:#fff;font-weight:600;text-decoration:none;color:var(--ink);white-space:nowrap}
+.btn:hover:not(:disabled){border-color:var(--violet)}
+.btn.main{background:var(--violet);border-color:var(--violet);color:#fff}
+.btn.main:hover:not(:disabled){background:var(--violet-dark)}
+.btn.plain{background:none;border-color:transparent;color:var(--violet)}
+
+/* Khung chính: trái là sản phẩm, phải là ô mô tả */
+#studio{height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) 410px}
+.product{display:flex;flex-direction:column;min-width:0;min-height:0;padding:14px 18px;gap:12px}
+.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.space{flex:1}
+.tabs{display:flex;background:#d3d9e7;border-radius:9px;padding:3px}
+.tabs button{border:0;background:none;border-radius:7px;padding:6px 14px;font-weight:600;min-height:36px}
+.tabs button[aria-pressed=true]{background:#fff}
+select{min-height:42px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:6px 10px;max-width:230px}
+
+.stage{flex:1;min-height:0;display:flex;justify-content:center;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;position:relative}
+.stage iframe{width:100%;height:100%;border:0;background:#fff}
+.stage.phone{background:#d3d9e7}
+.stage.phone iframe{width:390px;max-width:100%}
+#codeBox{width:100%;height:100%;border:0;resize:none;padding:16px;font:13px/1.6 ui-monospace,Consolas,monospace;tab-size:2}
+.empty{margin:auto;max-width:430px;padding:28px;text-align:center}
+.empty h2{font-size:24px;line-height:1.3;margin-bottom:8px}
+.empty p{color:var(--muted);margin-bottom:18px}
+.busy{position:absolute;inset:0;background:#fffffff0;display:grid;place-content:center;justify-items:center;text-align:center;gap:14px;padding:20px}
+.pen{width:190px;height:4px;border-radius:2px;background:var(--violet-soft);overflow:hidden}
+.pen::after{content:"";display:block;height:100%;width:45%;background:var(--violet);animation:write 1.3s ease-in-out infinite alternate}
+@keyframes write{from{transform:translateX(-20%)}to{transform:translateX(145%)}}
+.problem{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--red);border-radius:8px;padding:8px 12px}
+.problem span{flex:1;min-width:0;overflow-wrap:anywhere}
+.submit{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.submit .bar strong{margin-right:4px}
+#linkNote{font-size:13px;color:var(--muted);margin-top:6px}
+
+/* Trang vở ô li */
+.notebook{background:var(--paper);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;overflow-y:auto}
+.notebook header{padding:18px 22px 12px}
+.notebook h1{font-size:22px;line-height:1.25;font-weight:700;color:var(--violet)}
+.body{padding:0 22px 22px;display:flex;flex-direction:column;gap:14px;flex:1}
+label,.label{font-weight:600;display:block;margin-bottom:6px}
+input[type=text]{width:100%;min-height:42px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:#fff}
+#prompt{
+  display:block;width:100%;height:226px;resize:vertical;border:1px solid var(--line);border-radius:8px;
+  padding:0 14px 0 50px;font:21px/32px var(--hand);color:var(--violet-dark);
+  background:
+    linear-gradient(90deg,transparent 37px,var(--red) 37px,var(--red) 38px,transparent 38px),
+    repeating-linear-gradient(#fff 0 31px,var(--rule) 31px 32px);
+  background-attachment:scroll,local;
+}
+#prompt::placeholder{color:#716b90;opacity:1}
+.hint{font-size:13px;color:var(--muted)}
+.ideas{display:flex;flex-wrap:wrap;gap:6px}
+.ideas button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:6px 11px;min-height:36px;font-size:14px}
+.ideas button:hover{border-color:var(--violet);background:var(--violet-soft)}
+.wide{width:100%}
+#paste{width:100%;height:110px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;resize:vertical;font:13px/1.5 ui-monospace,Consolas,monospace}
+.returnBox{border-top:1px solid var(--line);padding-top:14px;display:grid;gap:10px}
+.message{min-height:22px;font-weight:500;color:var(--green)}
+.message.bad{color:var(--red)}
+
+/* Trang demo khi mở bằng link */
+#viewer{height:100dvh;display:flex;flex-direction:column}
+#viewer .bar{padding:6px 14px;background:#fff;border-bottom:1px solid var(--line)}
+#viewer iframe{flex:1;width:100%;border:0;background:#fff}
+#viewer .fail{margin:auto;max-width:460px;padding:24px;text-align:center}
+#viewTitle{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60vw}
+
+@media(max-width:900px){
+  #studio{height:auto;display:flex;flex-direction:column-reverse}
+  .notebook{border-left:0;border-bottom:1px solid var(--line);overflow:visible}
+  .product{padding:14px}
+  .stage{flex:none;height:72vh}
+  #phone{display:none}
+}
+@media(prefers-reduced-motion:reduce){.pen::after{animation:none;width:100%}}
+</style>
 </head>
 <body>
-  <header class="topbar">
-    <h1>Xưởng Sáng Tạo AI (Hiển thị Trái — Prompt Phải)</h1>
-    <div class="student-bar">
-      <input id="lop" type="text" placeholder="Lớp (VD: 6TN2)" style="width:115px;" oninput="onStudentMetaChange()" />
-      <input id="hoten" type="text" placeholder="Họ và tên học sinh" style="width:185px;" oninput="onStudentMetaChange()" />
-      <select id="topicSelect" onchange="loadTopic()">
-        <option value="cell">Tế bào (KHTN 6 / Sinh 10)</option>
-        <option value="pascal">Áp suất & Thủy lực (KHTN 8)</option>
-        <option value="valence">Hóa trị nguyên tố (KHTN 7)</option>
-      </select>
-      <button class="btn btn-outline" onclick="newStudentSession()">+ Hồ sơ mới</button>
+
+<main id="studio" hidden>
+  <section class="product" aria-label="Sản phẩm">
+    <div class="bar">
+      <div class="tabs">
+        <button id="tabView" aria-pressed="true">Sản phẩm</button>
+        <button id="tabCode" aria-pressed="false">Code HTML</button>
+      </div>
+      <select id="versions" aria-label="Chọn phiên bản" hidden></select>
+      <span class="space"></span>
+      <button class="btn" id="applyCode" hidden>Chạy code đã sửa</button>
+      <button class="btn" id="phone" aria-pressed="false">Xem cỡ điện thoại</button>
     </div>
-  </header>
 
-  <main class="layout">
-    <!-- BÊN TRÁI: TRANG HIỂN THỊ SẢN PHẨM & ĐỐI CHIẾU -->
-    <section class="panel">
-      <div class="panel-head">
-        <h2 class="panel-title">Trang Hiển Thị & Đối Chiếu Sản Phẩm</h2>
-        <span class="badge" id="modeBadge">Bản gốc</span>
+    <div class="stage" id="stage">
+      <div class="empty" id="empty">
+        <h2>Sản phẩm của em sẽ hiện ở đây</h2>
+        <p>Viết điều em muốn làm vào trang vở, rồi xem AI biến mô tả thành trang web.</p>
+        <button class="btn" id="sample">Xem thử một sản phẩm mẫu</button>
       </div>
-
-      <label>Tên sản phẩm của con</label>
-      <input id="productTitle" type="text" value="Bản tin khoa học sáng tạo" oninput="saveCurrentState()" />
-
-      <label>Bản nháp gốc (mốc so sánh — có thể tự sửa đề)</label>
-      <textarea id="baseContent" rows="3" oninput="saveCurrentState(); updateComparison();"></textarea>
-
-      <label>Sản phẩm đang hiển thị (tự cập nhật khi chạy Prompt; con sửa trực tiếp tại đây để tạo dấu ấn riêng)</label>
-      <div id="stage" class="stage">
-        <textarea id="liveOutput" rows="7" oninput="saveCurrentState(); updateComparison();"></textarea>
+      <iframe id="preview" title="Xem trước sản phẩm" sandbox="allow-scripts allow-forms allow-modals" hidden></iframe>
+      <textarea id="codeBox" aria-label="Code HTML" spellcheck="false" hidden></textarea>
+      <div class="busy" id="busy" hidden>
+        <strong>AI đang làm sản phẩm cho em</strong><div class="pen"></div>
+        <span class="hint">Có thể mất một, hai phút.</span>
+        <button class="btn" id="cancel">Dừng lại</button>
       </div>
+    </div>
 
-      <div class="stats">
-        <div class="pill" id="changeStat">Mức độ thay đổi: 0%</div>
-        <div class="pill" id="kwStat">Từ khóa đạt: 0/0</div>
-        <div class="pill" id="evalStat">Đánh giá: Chờ thử</div>
+    <div class="problem" id="problem" hidden>
+      <span id="problemText"></span><button class="btn" id="fix">Nhờ AI sửa</button>
+    </div>
+
+    <div class="submit">
+      <div class="bar">
+        <strong>Nộp bài</strong>
+        <button class="btn main" id="copyLink" disabled>Chép link demo</button>
+        <button class="btn" id="copyCode" disabled>Chép code HTML</button>
+        <button class="btn" id="download" disabled>Tải file</button>
+        <span class="space"></span>
+        <a class="btn" id="form" target="_blank" rel="noopener" hidden>Mở Google Form</a>
       </div>
+      <p id="linkNote">Khi có sản phẩm, em chép link hoặc code rồi dán vào Google Form.</p>
+    </div>
+  </section>
 
-      <label>Đối chiếu với bản gốc (Xanh: thêm mới | Đỏ: đã lược bỏ)</label>
-      <div id="diffBox" class="diff-box">Chưa có dữ liệu đối chiếu.</div>
-
-      <div class="btn-row">
-        <button class="btn btn-success" onclick="exportReport()">Sao chép báo cáo nộp</button>
-        <button class="btn btn-outline" onclick="downloadProduct()">Tải file .txt</button>
-        <button class="btn btn-outline" onclick="submitToSheet()">Gửi bảng lớp</button>
+  <aside class="notebook" aria-label="Mô tả sản phẩm">
+    <header class="bar"><h1 id="brand"></h1><span class="space"></span><button class="btn plain" id="reset">Làm bài mới</button></header>
+    <div class="body">
+      <div><label for="title">Tên sản phẩm</label><input type="text" id="title" maxlength="80" placeholder="Ví dụ: Hành trình giọt nước"></div>
+      <div>
+        <label for="prompt" id="promptLabel">Em muốn làm gì?</label>
+        <textarea id="prompt" maxlength="4000" placeholder="Sản phẩm là gì, dành cho ai? Có những nội dung nào? Người xem bấm vào đâu, chuyện gì xảy ra? Màu sắc, hình ảnh ra sao?"></textarea>
       </div>
-      <div id="status" class="status"></div>
-    </section>
-
-    <!-- BÊN PHẢI: BẢNG PROMPT & ĐIỀU KHIỂN -->
-    <aside class="panel">
-      <div class="panel-head">
-        <h2 class="panel-title">Bảng Câu Lệnh (Prompt)</h2>
-        <span class="badge">Khu vực thử nghiệm</span>
+      <div id="ideaBox"><span class="label">Bí ý tưởng? Chọn một mẫu rồi sửa lại</span><div class="ideas" id="ideas"></div></div>
+      <div id="classBox" hidden><label for="classCode">Mã lớp</label><input type="text" id="classCode" autocomplete="off" placeholder="Thầy cô sẽ cho em mã này"></div>
+      <button class="btn main wide" id="go"></button>
+      <p class="message" id="message" role="status"></p>
+      <div class="returnBox" id="returnBox">
+        <p class="hint">Dán lời nhắc vào công cụ AI mà thầy cô cho phép. Khi AI trả lời, chép toàn bộ câu trả lời và dán xuống đây.</p>
+        <div><label for="paste">Câu trả lời của AI</label><textarea id="paste" spellcheck="false" placeholder="Dán code AI trả về"></textarea></div>
+        <button class="btn wide" id="usePaste">Hiện sản phẩm</button>
       </div>
+      <p class="hint">Không ghi họ tên đầy đủ, số điện thoại, địa chỉ hay mật khẩu vào mô tả. AI có thể sai, em nhớ kiểm tra lại nội dung.</p>
+    </div>
+  </aside>
+</main>
 
-      <label>Từ khóa khoa học cần giữ (cách nhau bởi dấu phẩy)</label>
-      <input id="keywordsInput" type="text" oninput="saveCurrentState(); updateComparison();" />
+<main id="viewer" hidden>
+  <div class="bar"><span id="viewTitle">Sản phẩm học sinh</span><span class="space"></span><a class="btn plain" id="toStudio">Mở xưởng</a></div>
+  <iframe id="viewFrame" title="Sản phẩm học sinh" sandbox="allow-scripts allow-forms allow-modals"></iframe>
+  <div class="fail" id="viewFail" hidden><h2>Link chưa đầy đủ</h2><p>Có thể link bị cắt bớt khi chép. Hãy chép lại toàn bộ link từ xưởng, hoặc nộp code HTML.</p></div>
+</main>
 
-      <label>Mẫu Prompt nhanh</label>
-      <div class="presets">
-        <button class="preset-btn" onclick="usePreset('story')">Kể chuyện / Nhập vai</button>
-        <button class="preset-btn" onclick="usePreset('bilingual')">Song ngữ Anh – Việt</button>
-        <button class="preset-btn" onclick="usePreset('critique')">Săn lỗi khoa học</button>
-      </div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const KEY = "xuong-sang-tao-ai-v1";
+const AUTO = /^https:\/\/script\.google\.com\//.test(CONFIG.LINK_APPS_SCRIPT.trim());
+const MAX_LINK = 45000; // một ô Google Sheets chứa tối đa 50.000 ký tự
+const fresh = () => ({title:"", prompt:"", versions:[], at:-1});
+let state = fresh(), controller = null, lastError = "";
 
-      <label>Câu lệnh (Prompt) của con</label>
-      <textarea id="promptInput" rows="5" placeholder="Nhập bối cảnh, vai trò và yêu cầu chỉnh sửa..." oninput="saveCurrentState()"></textarea>
+const IDEAS = {
+  "Trò chơi": "Làm trò chơi hứng rác cho học sinh lớp 6. Người chơi di chuyển thùng rác bằng phím mũi tên hoặc chạm màn hình để hứng rác tái chế đang rơi. Hứng đúng được 10 điểm, hứng sai mất 1 mạng, có 3 mạng. Hết mạng thì hiện điểm và nút chơi lại. Màu xanh lá, vui tươi.",
+  "Câu đố": "Làm bộ câu đố 8 câu về lịch sử Việt Nam, mỗi câu 4 đáp án. Chọn xong thì báo đúng hay sai và giải thích ngắn. Có thanh tiến độ, cuối cùng hiện tổng điểm và lời khen.",
+  "Mô phỏng": "Làm mô phỏng vòng tuần hoàn của nước. Có mặt trời, biển, mây và núi. Kéo thanh nhiệt độ thì nước bay hơi nhanh hoặc chậm. Bấm vào từng giai đoạn thì hiện lời giải thích dễ hiểu.",
+  "Truyện": "Làm truyện tương tác về một bạn nhỏ lạc vào khu rừng biết nói. Mỗi cảnh có hình minh họa đơn giản và 2 lựa chọn. Lựa chọn khác nhau dẫn đến 3 kết thúc khác nhau, có bài học về tình bạn.",
+  "Giới thiệu": "Làm trang giới thiệu một món ăn quê em cho khách du lịch. Có phần mở đầu ấn tượng, nguồn gốc, nguyên liệu, các bước làm và mẹo thưởng thức. Bấm vào từng nguyên liệu thì hiện thông tin thêm. Màu sắc ấm áp."
+};
 
-      <div class="btn-row">
-        <button class="btn btn-primary" onclick="runPromptTransform()">Áp dụng Prompt sang bên trái</button>
-        <button class="btn btn-outline" onclick="copyFullPrompt()">Copy Prompt gửi AI ngoài</button>
-      </div>
+const SAMPLE = `<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nhà thám hiểm hệ Mặt Trời</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#14213d;color:#fff;font-family:system-ui,sans-serif;text-align:center}main{padding:24px;max-width:620px}h1{font-size:clamp(28px,6vw,44px);margin:0 0 10px}.row{display:flex;flex-wrap:wrap;gap:18px;justify-content:center;margin:34px 0}button{border:4px solid transparent;border-radius:50%;width:88px;height:88px;font:700 14px system-ui;cursor:pointer;color:#14213d}button:hover,button:focus{border-color:#fff}#info{min-height:84px;font-size:19px;line-height:1.5}</style></head>
+<body><main><h1>Nhà thám hiểm hệ Mặt Trời</h1><p>Bấm vào một hành tinh để khám phá</p><div class="row" id="row"></div><p id="info" aria-live="polite">Em đã khám phá 0 trong 4 hành tinh.</p></main>
+<script>
+const list=[["Sao Thủy","#c9c5bd","Hành tinh gần Mặt Trời nhất và nhỏ nhất trong hệ Mặt Trời."],["Trái Đất","#6ec6e8","Hành tinh duy nhất chúng ta biết có sự sống."],["Sao Hỏa","#ef8354","Có màu đỏ do bề mặt chứa nhiều oxit sắt."],["Sao Mộc","#e9c891","Hành tinh lớn nhất trong hệ Mặt Trời."]];
+const seen=new Set();
+list.forEach(([name,color,text])=>{const b=document.createElement("button");b.textContent=name;b.style.background=color;b.onclick=()=>{seen.add(name);document.getElementById("info").textContent=text+" (Đã khám phá "+seen.size+"/4)"};document.getElementById("row").append(b)});
+<\/script></body></html>`;
 
-      <label>Hoặc dán phản hồi từ AI bên ngoài để đối chiếu</label>
-      <textarea id="externalAiInput" rows="3" placeholder="Dán câu trả lời của AI vào đây..."></textarea>
-      <div class="btn-row">
-        <button class="btn btn-outline" onclick="applyExternalAi()">Đưa phản hồi AI vào khung trái</button>
-      </div>
+/* ---------- Lời nhắc gửi AI ---------- */
+function buildPrompt(request){
+  const old = base();
+  return [
+    "Bạn là trợ lý giúp học sinh làm sản phẩm web. Hãy " + (old ? "chỉnh sửa sản phẩm hiện có" : "tạo một sản phẩm web") + " theo mô tả dưới đây.",
+    "TÊN SẢN PHẨM: " + ($("title").value.trim() || "Tự đặt tên phù hợp"),
+    (old ? "YÊU CẦU CHỈNH SỬA:\n" : "MÔ TẢ CỦA HỌC SINH:\n") + request,
+    old ? "CODE HIỆN TẠI:\n```html\n" + old.html + "\n```\nGiữ nguyên những phần không được yêu cầu sửa." : "",
+    "QUY TẮC:\n- Trả về MỘT file HTML hoàn chỉnh, CSS và JavaScript nằm trong file. Không dùng thư viện hay ảnh từ bên ngoài; vẽ hình bằng CSS, SVG hoặc emoji.\n- Chữ hiển thị bằng tiếng Việt, trừ khi mô tả yêu cầu khác. Kiến thức phải chính xác.\n- Dùng tốt trên điện thoại và máy tính, hỗ trợ cả chạm lẫn chuột, chữ dễ đọc.\n- Nội dung phù hợp lứa tuổi học sinh. Không thu thập thông tin cá nhân.\n- Code gọn, dưới 25.000 ký tự.\n- Chỉ trả về code trong một khối ```html, không giải thích."
+  ].filter(Boolean).join("\n\n");
+}
 
-      <label>Lịch sử các lần thử của hồ sơ này</label>
-      <div id="historyList" class="history-list"></div>
+function extractHtml(text){
+  const block = text.match(/```(?:html)?\s*\n([\s\S]*?)```/i);
+  let s = (block ? block[1] : text).trim();
+  const start = s.search(/<!doctype html|<html[\s>]/i);
+  if(start >= 0){
+    s = s.slice(start);
+    const end = s.toLowerCase().lastIndexOf("</html>");
+    if(end >= 0) s = s.slice(0, end + 7);
+    return s.replace(/\n?```\s*$/, "");
+  }
+  return /<(body|div|main|section|style|script|svg|canvas|h1)[\s>]/i.test(s)
+    ? '<!DOCTYPE html>\n<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>\n' + s + "\n</body></html>" : "";
+}
 
-      <p class="note">
-        Mẹo: Đổi <strong>Lớp</strong> hoặc <strong>Họ tên</strong> để tách hồ sơ riêng trên cùng một máy. Khi tải lên GitHub Pages, dữ liệu lưu cục bộ theo từng trình duyệt.
-      </p>
-    </aside>
-  </main>
+/* Sản phẩm chạy trong khung cách ly. Đoạn này báo lỗi và thay localStorage bằng bộ nhớ tạm. */
+function prepare(html){
+  const guard = `<meta http-equiv="Content-Security-Policy" content="form-action 'none'"><script>(()=>{for(const n of["localStorage","sessionStorage"]){const m=new Map();try{Object.defineProperty(window,n,{value:{getItem:k=>m.has(String(k))?m.get(String(k)):null,setItem:(k,v)=>{m.set(String(k),String(v))},removeItem:k=>{m.delete(String(k))},clear:()=>m.clear(),key:i=>[...m.keys()][i]??null,get length(){return m.size}}})}catch(e){}}const r=t=>parent.postMessage({xuongLoi:String(t).slice(0,300)},"*");addEventListener("error",e=>{if(e.message)r(e.message+(e.lineno?" (dòng "+e.lineno+")":""))});addEventListener("unhandledrejection",e=>r(e.reason&&e.reason.message||e.reason))})()<\/script>`;
+  const head = html.match(/<head(?:\s[^>]*)?>/i) || html.match(/<html(?:\s[^>]*)?>/i) || html.match(/<!doctype[^>]*>/i);
+  if(!head) return guard + html;
+  const i = head.index + head[0].length;
+  return html.slice(0, i) + guard + html.slice(i);
+}
 
-  <script>
-    // Tùy chọn: dán URL Web App Google Apps Script để nhận 1 dòng nộp bài mỗi học sinh
-    const APPS_SCRIPT_URL = "";
+/* ---------- Link demo: toàn bộ sản phẩm được nén vào link ---------- */
+async function pack(data){
+  const stream = new Blob([JSON.stringify(data)]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+  const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+  let s = "";
+  for(let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+async function unpack(code){
+  const raw = Uint8Array.from(atob(code.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+  const reader = new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
+  const parts = []; let size = 0;
+  for(;;){
+    const {done, value} = await reader.read();
+    if(done) break;
+    size += value.length;
+    if(size > 5e6){ reader.cancel(); throw new Error("too large"); }
+    parts.push(value);
+  }
+  return JSON.parse(await new Blob(parts).text());
+}
+const makeLink = async () => location.href.split("#")[0] + "#sp=" + await pack({t:state.title, h:current().html});
 
-    const TOPICS = {
-      cell: {
-        base: "Tế bào là đơn vị cấu trúc và chức năng của mọi cơ thể sống. Màng sinh chất kiểm soát các chất ra vào tế bào. Ti thể thực hiện hô hấp tế bào để tạo năng lượng.",
-        keywords: "tế bào, màng sinh chất, ti thể, cell, energy",
-        presets: {
-          story: {
-            mode: "story",
-            label: "Nhập vai kể chuyện",
-            prompt: "Đóng vai Màng sinh chất và Ti thể trao đổi ngắn gọn về việc giữ cân bằng và tạo năng lượng cho tế bào.",
-            output: "Màng sinh chất đóng vai trò người kiểm soát cổng, còn Ti thể vận hành nhà máy năng lượng (energy) giúp tế bào (cell) duy trì mọi hoạt động sống."
-          },
-          bilingual: {
-            mode: "bilingual",
-            label: "Song ngữ Anh – Việt",
-            prompt: "Viết lại ngắn gọn theo phong cách song ngữ Anh - Việt, giữ đúng thuật ngữ sinh học.",
-            output: "Mọi sinh vật đều gồm tế bào (cell). Màng sinh chất (cell membrane) điều tiết trao đổi chất, ti thể (mitochondria) tạo năng lượng (energy)."
-          },
-          critique: {
-            mode: "critique",
-            label: "Săn lỗi khoa học",
-            prompt: "Gài 1 lỗi sai vào bản gốc để học sinh tự phát hiện và sửa lại.",
-            output: "Tế bào là đơn vị sống. Màng sinh chất cho mọi chất đi qua tự do không chọn lọc, còn ti thể quang hợp tạo năng lượng. [Hãy sửa lỗi sai ở khung trái!]"
-          }
-        }
-      },
-      pascal: {
-        base: "Áp suất tác dụng lên chất lỏng trong bình kín được truyền đi nguyên vẹn theo mọi hướng. Nguyên lí này ứng dụng trong máy nâng thủy lực.",
-        keywords: "áp suất, chất lỏng, nguyên vẹn, pascal, thủy lực",
-        presets: {
-          story: {
-            mode: "story",
-            label: "Mô hình thủy lực",
-            prompt: "Giải thích nguyên lí Pascal cho mô hình xe nâng dùng ống tiêm 5 ml và 20 ml.",
-            output: "Khi ấn pít-tông ống tiêm nhỏ, áp suất trong chất lỏng truyền đi nguyên vẹn theo mọi hướng, giúp hệ thống thủy lực nâng vật nặng êm hơn."
-          },
-          bilingual: {
-            mode: "bilingual",
-            label: "Song ngữ Anh – Việt",
-            prompt: "Chuyển sang thẻ ghi nhớ song ngữ về nguyên lí Pascal.",
-            output: "Nguyên lí Pascal (Pascal's principle): áp suất (pressure) trên chất lỏng (liquid) kín truyền nguyên vẹn sang hệ thủy lực (hydraulic lift)."
-          },
-          critique: {
-            mode: "critique",
-            label: "Săn lỗi khoa học",
-            prompt: "Tạo câu sai về hướng truyền áp suất để học sinh chỉnh.",
-            output: "Chất lỏng trong bình kín chỉ truyền áp suất xuống đáy và giảm dần ở thành bình. [Hãy sửa lại theo định luật Pascal!]"
-          }
-        }
-      },
-      valence: {
-        base: "Hóa trị biểu thị khả năng liên kết của nguyên tử nguyên tố này với nguyên tử nguyên tố khác. Theo quy tắc hóa trị, tích chỉ số và hóa trị hai vế bằng nhau.",
-        keywords: "hóa trị, liên kết, nguyên tử, quy tắc hóa trị",
-        presets: {
-          story: {
-            mode: "story",
-            label: "Ví dụ liên kết",
-            prompt: "Giải thích hóa trị bằng hình ảnh liên kết giữa các nguyên tử.",
-            output: "Mỗi nguyên tử có mức khả năng liên kết riêng gọi là hóa trị; lập công thức đúng cần áp dụng quy tắc hóa trị cân bằng hai vế."
-          },
-          bilingual: {
-            mode: "bilingual",
-            label: "Song ngữ Anh – Việt",
-            prompt: "Viết lại kèm thuật ngữ tiếng Anh cơ bản.",
-            output: "Hóa trị (valence) thể hiện khả năng liên kết của nguyên tử (atom), giúp xác định công thức hóa học theo quy tắc hóa trị."
-          },
-          critique: {
-            mode: "critique",
-            label: "Săn lỗi khoa học",
-            prompt: "Tạo nhận định sai về quy tắc hóa trị để học sinh kiểm chứng.",
-            output: "Trong hợp chất hai nguyên tố, hóa trị luôn bằng chỉ số của chính nguyên tố đó. [Hãy sửa lại quy tắc hóa trị!]"
-          }
-        }
-      }
+/* ---------- Trạng thái và hiển thị ---------- */
+const current = () => state.versions[state.at];
+const base = () => current() && current().html !== SAMPLE ? current() : null; // bài mẫu không tính là bài của em
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(state)); }
+  catch(e){ /* trình duyệt chặn lưu thì vẫn dùng được trong phiên này */ }
+}
+function say(text, bad = false){ $("message").textContent = text; $("message").classList.toggle("bad", bad); }
+
+function addVersion(html, note){
+  state.versions = state.versions.slice(0, state.at + 1);
+  state.versions.push({html, note:note.slice(0, 32)});
+  if(state.versions.length > 15) state.versions.shift();
+  state.at = state.versions.length - 1;
+  if(!state.title && html !== SAMPLE){
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    state.title = (doc.title || "").trim().slice(0, 80);
+    $("title").value = state.title;
+  }
+  save(); showTab("view"); render();
+  if(matchMedia("(max-width:900px)").matches) $("stage").scrollIntoView({block:"start"});
+}
+
+function render(){
+  const v = current(), has = !!v;
+  $("empty").hidden = has;
+  $("problem").hidden = true; lastError = "";
+  for(const id of ["copyLink","copyCode","download"]) $(id).disabled = !has;
+  $("ideaBox").hidden = !!base();
+  $("promptLabel").textContent = base() ? "Em muốn sửa hay thêm gì?" : "Em muốn làm gì?";
+  $("go").textContent = AUTO ? (base() ? "Sửa sản phẩm" : "Tạo sản phẩm") : "Chép lời nhắc cho AI";
+  $("versions").hidden = state.versions.length < 2;
+  $("versions").replaceChildren(...state.versions.map((x, i) => new Option("Bản " + (i + 1) + ": " + x.note, i, false, i === state.at)));
+  $("codeBox").value = has ? v.html : "";
+  $("preview").srcdoc = has ? prepare(v.html) : "";
+  showTab(has && $("tabCode").getAttribute("aria-pressed") === "true" ? "code" : "view");
+  updateNote();
+}
+
+async function updateNote(){
+  if(!current()){ $("linkNote").textContent = "Khi có sản phẩm, em chép link hoặc code rồi dán vào Google Form."; return; }
+  if(!/^https?:$/.test(location.protocol)){ $("linkNote").textContent = "Link demo chỉ gửi được cho người khác khi trang đã đưa lên GitHub Pages."; return; }
+  try{
+    const n = (await makeLink()).length;
+    $("linkNote").textContent = n > MAX_LINK
+      ? "Sản phẩm này quá lớn để nộp bằng link. Em hãy tải file và nộp file."
+      : "Link dài " + n.toLocaleString("vi-VN") + " ký tự vì chứa cả sản phẩm. Em nhớ dán đủ, không cắt bớt. Sửa bài xong thì chép link mới.";
+  }catch(e){ $("linkNote").textContent = "Trình duyệt này chưa tạo được link. Em hãy cập nhật trình duyệt hoặc nộp code HTML."; }
+}
+
+function showTab(name){
+  const code = name === "code";
+  $("tabCode").setAttribute("aria-pressed", code); $("tabView").setAttribute("aria-pressed", !code);
+  $("codeBox").hidden = !code || !current(); $("preview").hidden = code || !current();
+  $("applyCode").hidden = !code || !current(); $("phone").hidden = code;
+}
+
+async function copy(text){
+  try{ await navigator.clipboard.writeText(text); return true; }
+  catch(e){
+    const t = document.createElement("textarea");
+    t.value = text; t.style.cssText = "position:fixed;opacity:0";
+    document.body.append(t); t.select();
+    const ok = document.execCommand("copy"); t.remove(); return ok;
+  }
+}
+async function copyButton(button, getText){
+  const label = button.dataset.label || (button.dataset.label = button.textContent);
+  try{ button.textContent = await copy(await getText()) ? "Đã chép" : "Chưa chép được"; }
+  catch(e){ button.textContent = "Chưa chép được"; }
+  setTimeout(() => button.textContent = label, 1800);
+}
+
+async function generate(request){
+  controller = new AbortController();
+  const signal = controller.signal;
+  const timer = setTimeout(() => controller && controller.abort("timeout"), 240000);
+  $("busy").hidden = false; $("go").disabled = true; say("");
+  try{
+    const res = await fetch(CONFIG.LINK_APPS_SCRIPT.trim(), {
+      method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, signal,
+      body:JSON.stringify({classCode:$("classCode").value.trim(), request, prompt:buildPrompt(request)})
+    });
+    const data = await res.json();
+    if(!data.ok) throw new Error(data.error || "AI chưa trả lời được.");
+    const html = extractHtml(data.text || "");
+    if(!html) throw new Error("AI chưa trả về trang web. Em mô tả rõ hơn rồi thử lại.");
+    addVersion(html, request);
+    $("prompt").value = ""; state.prompt = ""; save();
+    say("Xong rồi. Em xem thử và viết điều muốn sửa.");
+  }catch(e){
+    if(signal.aborted) say(signal.reason === "timeout" ? "AI trả lời quá lâu. Em thử lại với mô tả gọn hơn." : "Đã dừng. Mô tả của em vẫn còn.", true);
+    else say(e instanceof TypeError || e instanceof SyntaxError ? "Không kết nối được AI. Em kiểm tra mạng rồi thử lại, hoặc báo thầy cô." : e.message, true);
+  }finally{
+    clearTimeout(timer); controller = null; $("busy").hidden = true; $("go").disabled = false;
+  }
+}
+
+async function start(){
+  const request = $("prompt").value.trim();
+  if(request.length < 10){ say("Em mô tả thêm một chút nhé.", true); $("prompt").focus(); return; }
+  if(AUTO){
+    if(!$("classCode").value.trim()){ say("Em nhập mã lớp trước nhé.", true); $("classCode").focus(); return; }
+    return generate(request);
+  }
+  const ok = await copy(buildPrompt(request));
+  say(ok ? "Đã chép lời nhắc. Giờ em mở công cụ AI và dán vào." : "Trình duyệt không cho chép. Em thử lại bằng Chrome hoặc Edge.", !ok);
+}
+
+/* ---------- Nút bấm ---------- */
+function setup(){
+  document.title = $("brand").textContent = CONFIG.TEN_XUONG;
+  if(/^https:\/\//.test(CONFIG.LINK_GOOGLE_FORM.trim())){ $("form").href = CONFIG.LINK_GOOGLE_FORM.trim(); $("form").hidden = false; }
+  $("returnBox").hidden = AUTO; $("classBox").hidden = !AUTO;
+  try{
+    const old = JSON.parse(localStorage.getItem(KEY));
+    if(old && Array.isArray(old.versions)) state = Object.assign(fresh(), old);
+  }catch(e){}
+  $("title").value = state.title; $("prompt").value = state.prompt;
+
+  for(const [name, text] of Object.entries(IDEAS)){
+    const b = document.createElement("button");
+    b.textContent = name;
+    b.onclick = () => {
+      if($("prompt").value.trim() && !Object.values(IDEAS).includes($("prompt").value) && !confirm("Thay phần em đã viết bằng mẫu này?")) return;
+      $("prompt").value = state.prompt = text; save(); $("prompt").focus();
     };
+    $("ideas").append(b);
+  }
+  let noteTimer;
+  $("title").oninput = e => { state.title = e.target.value; save(); clearTimeout(noteTimer); noteTimer = setTimeout(updateNote, 400); };
+  $("prompt").oninput = e => { state.prompt = e.target.value; save(); };
+  $("go").onclick = start;
+  $("cancel").onclick = () => controller && controller.abort("user");
+  $("usePaste").onclick = () => {
+    const html = extractHtml($("paste").value);
+    if(!html){ say("Chưa thấy code HTML. Em chép lại toàn bộ câu trả lời của AI nhé.", true); return; }
+    addVersion(html, $("prompt").value.trim() || "Code dán vào");
+    $("paste").value = ""; $("prompt").value = ""; state.prompt = ""; save();
+    say("Sản phẩm đã hiện. Em xem thử và viết điều muốn sửa.");
+  };
+  $("sample").onclick = () => { addVersion(SAMPLE, "Sản phẩm mẫu"); say("Đây là bài mẫu. Em viết mô tả để làm bài của mình."); };
+  $("tabView").onclick = () => showTab("view");
+  $("tabCode").onclick = () => showTab("code");
+  $("applyCode").onclick = () => { if($("codeBox").value.trim()) addVersion($("codeBox").value, "Tự sửa code"); };
+  $("versions").onchange = e => { state.at = +e.target.value; save(); render(); };
+  $("phone").onclick = () => {
+    const on = $("stage").classList.toggle("phone");
+    $("phone").setAttribute("aria-pressed", on);
+    $("phone").textContent = on ? "Xem cỡ máy tính" : "Xem cỡ điện thoại";
+  };
+  $("copyLink").onclick = e => copyButton(e.currentTarget, async () => {
+    const link = await makeLink();
+    if(link.length > MAX_LINK) throw new Error("too long");
+    return link;
+  });
+  $("copyCode").onclick = e => copyButton(e.currentTarget, () => current().html);
+  $("download").onclick = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([current().html], {type:"text/html"}));
+    a.download = (state.title || "san-pham").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() + ".html";
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  $("reset").onclick = () => {
+    if((state.versions.length || $("prompt").value) && !confirm("Bắt đầu bài mới? Bài đang làm sẽ bị xóa khỏi máy này.")) return;
+    state = fresh(); $("title").value = $("prompt").value = $("paste").value = ""; save(); say(""); render();
+  };
+  $("fix").onclick = () => {
+    $("prompt").value = state.prompt = "Sản phẩm đang báo lỗi: " + lastError + ". Hãy tìm nguyên nhân và sửa.";
+    save(); start();
+  };
+  addEventListener("message", e => {
+    if(e.source !== $("preview").contentWindow || !e.data || typeof e.data.xuongLoi !== "string") return;
+    lastError = e.data.xuongLoi.slice(0, 300);
+    $("problemText").textContent = "Sản phẩm đang có lỗi: " + lastError; $("problem").hidden = false;
+  });
+  render();
+}
 
-    let historyItems = [];
-
-    function slug(v) {
-      return (v || "mac_dinh").trim().toLowerCase().replace(/[^a-z0-9à-ỹ_-]+/gi, "_");
-    }
-
-    function getStorageKey() {
-      const topic = document.getElementById("topicSelect").value;
-      const lop = slug(document.getElementById("lop").value);
-      const hoten = slug(document.getElementById("hoten").value);
-      return `nbk_prompt_lab_v1_${topic}_${lop}_${hoten}`;
-    }
-
-    function loadTopic() {
-      const key = document.getElementById("topicSelect").value;
-      const t = TOPICS[key];
-      document.getElementById("baseContent").value = t.base;
-      document.getElementById("liveOutput").value = t.base;
-      document.getElementById("keywordsInput").value = t.keywords;
-      document.getElementById("promptInput").value = "";
-      document.getElementById("externalAiInput").value = "";
-      setStageMode("standard", "Bản gốc");
-      historyItems = [];
-      loadStudentStateIfExists();
-      renderHistory();
-      updateComparison();
-    }
-
-    function onStudentMetaChange() {
-      loadStudentStateIfExists();
-      renderHistory();
-      saveCurrentState();
-    }
-
-    function newStudentSession() {
-      document.getElementById("hoten").value = "";
-      document.getElementById("productTitle").value = "Bản tin khoa học sáng tạo";
-      historyItems = [];
-      loadTopic();
-      setStatus("Đã mở hồ sơ trống cho học sinh mới.");
-    }
-
-    function loadStudentStateIfExists() {
-      const raw = localStorage.getItem(getStorageKey());
-      if (!raw) return;
-      try {
-        const s = JSON.parse(raw);
-        if (s.productTitle) document.getElementById("productTitle").value = s.productTitle;
-        if (typeof s.base === "string") document.getElementById("baseContent").value = s.base;
-        if (typeof s.output === "string") document.getElementById("liveOutput").value = s.output;
-        if (typeof s.prompt === "string") document.getElementById("promptInput").value = s.prompt;
-        if (typeof s.keywords === "string") document.getElementById("keywordsInput").value = s.keywords;
-        setStageMode(s.mode || "standard", s.modeLabel || "Đã khôi phục");
-        historyItems = Array.isArray(s.history) ? s.history : [];
-      } catch (_) {}
-    }
-
-    function saveCurrentState() {
-      const state = {
-        lop: document.getElementById("lop").value,
-        hoten: document.getElementById("hoten").value,
-        productTitle: document.getElementById("productTitle").value,
-        base: document.getElementById("baseContent").value,
-        output: document.getElementById("liveOutput").value,
-        prompt: document.getElementById("promptInput").value,
-        keywords: document.getElementById("keywordsInput").value,
-        mode: document.getElementById("stage").dataset.mode || "standard",
-        modeLabel: document.getElementById("modeBadge").textContent,
-        history: historyItems.slice(-8),
-        updatedAt: new Date().toISOString()
-      };
-      localStorage.setItem(getStorageKey(), JSON.stringify(state));
-    }
-
-    function setStageMode(mode, label) {
-      const stage = document.getElementById("stage");
-      stage.className = "stage";
-      if (mode === "story") stage.classList.add("mode-story");
-      if (mode === "bilingual") stage.classList.add("mode-bilingual");
-      if (mode === "critique") stage.classList.add("mode-critique");
-      stage.dataset.mode = mode;
-      document.getElementById("modeBadge").textContent = label;
-    }
-
-    function usePreset(type) {
-      const topic = TOPICS[document.getElementById("topicSelect").value];
-      const p = topic.presets[type];
-      document.getElementById("promptInput").value = p.prompt;
-      document.getElementById("liveOutput").value = p.output;
-      setStageMode(p.mode, p.label);
-      pushHistory(p.label, p.output);
-      saveCurrentState();
-      updateComparison();
-    }
-
-    function runPromptTransform() {
-      const prompt = document.getElementById("promptInput").value.trim();
-      const base = document.getElementById("baseContent").value.trim();
-      if (!prompt) {
-        setStatus("Hãy nhập câu lệnh (Prompt) ở cột bên phải trước.");
-        return;
-      }
-      const lower = prompt.toLowerCase();
-      let mode = "story";
-      let label = "Biến đổi theo Prompt";
-      let nextText = `${base}\n\n[Góc nhìn theo lệnh: ${prompt}]`;
-
-      if (lower.includes("song ngữ") || lower.includes("tiếng anh") || lower.includes("english")) {
-        mode = "bilingual";
-        label = "Song ngữ Anh – Việt";
-        nextText = `${base}\n\n[Bản song ngữ — bổ sung thuật ngữ theo lệnh: ${prompt}]`;
-      } else if (lower.includes("lỗi") || lower.includes("sai") || lower.includes("phản biện")) {
-        mode = "critique";
-        label = "Phản biện / Kiểm chứng";
-        nextText = `${base}\n\n[Câu hỏi kiểm chứng: Hãy chỉ ra chi tiết cần đối chiếu lại theo lệnh "${prompt}"]`;
-      }
-
-      document.getElementById("liveOutput").value = nextText;
-      setStageMode(mode, label);
-      pushHistory(label, nextText);
-      saveCurrentState();
-      updateComparison();
-      setStatus("Đã cập nhật sản phẩm ở khung bên trái.");
-    }
-
-    function applyExternalAi() {
-      const ext = document.getElementById("externalAiInput").value.trim();
-      if (!ext) {
-        setStatus("Hãy dán phản hồi từ AI vào ô phía trên.");
-        return;
-      }
-      document.getElementById("liveOutput").value = ext;
-      setStageMode("story", "Từ AI ngoài");
-      pushHistory("AI ngoài", ext);
-      saveCurrentState();
-      updateComparison();
-      setStatus("Đã đưa phản hồi AI sang bên trái để con tự biên tập.");
-    }
-
-    function pushHistory(label, text) {
-      historyItems.push({
-        time: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }),
-        label,
-        text
-      });
-      historyItems = historyItems.slice(-8);
-      renderHistory();
-    }
-
-    function renderHistory() {
-      const box = document.getElementById("historyList");
-      box.innerHTML = "";
-      historyItems.forEach((item, idx) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "history-chip";
-        btn.textContent = `#${idx + 1} ${item.time} · ${item.label}`;
-        btn.onclick = () => {
-          document.getElementById("liveOutput").value = item.text;
-          saveCurrentState();
-          updateComparison();
-        };
-        box.appendChild(btn);
-      });
-    }
-
-    function tokenize(s) {
-      return (s || "").trim().split(/\s+/).filter(Boolean);
-    }
-
-    function updateComparison() {
-      const base = document.getElementById("baseContent").value;
-      const out = document.getElementById("liveOutput").value;
-      const kws = document.getElementById("keywordsInput").value
-        .split(",")
-        .map(k => k.trim().toLowerCase())
-        .filter(Boolean);
-
-      const wBase = tokenize(base);
-      const wOut = tokenize(out);
-      const setBase = new Set(wBase.map(w => w.toLowerCase()));
-      const setOut = new Set(wOut.map(w => w.toLowerCase()));
-
-      const diffHtml = wOut.map(w =>
-        setBase.has(w.toLowerCase()) ? escapeHtml(w) : `<span class="ins">${escapeHtml(w)}</span>`
-      ).join(" ");
-
-      const deleted = wBase
-        .filter(w => !setOut.has(w.toLowerCase()))
-        .map(w => `<span class="del">${escapeHtml(w)}</span>`);
-
-      const overlap = wOut.filter(w => setBase.has(w.toLowerCase())).length;
-      const denom = Math.max(wBase.length, wOut.length, 1);
-      const pct = Math.min(100, Math.max(0, Math.round((1 - overlap / denom) * 100)));
-      const hit = kws.filter(k => out.toLowerCase().includes(k));
-
-      document.getElementById("changeStat").textContent = `Mức độ thay đổi: ${pct}%`;
-      document.getElementById("kwStat").textContent = `Từ khóa đạt: ${hit.length}/${kws.length}`;
-      document.getElementById("evalStat").textContent =
-        pct >= 25 && hit.length >= Math.min(2, kws.length) ? "Đánh giá: Có dấu ấn rõ" : "Đánh giá: Nên sửa thêm";
-
-      document.getElementById("diffBox").innerHTML =
-        (diffHtml || "Trống") + (deleted.length ? `<br><small><b>Đã bỏ:</b> ${deleted.join(" ")}</small>` : "");
-    }
-
-    function escapeHtml(s) {
-      return s.replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
-    }
-
-    function copyFullPrompt() {
-      const base = document.getElementById("baseContent").value.trim();
-      const prompt = document.getElementById("promptInput").value.trim();
-      const text = `Bản gốc:\n${base}\n\nYêu cầu sáng tạo:\n${prompt || "Hãy gợi ý cách trình bày dễ hiểu, giữ đúng kiến thức khoa học."}`;
-      navigator.clipboard.writeText(text);
-      setStatus("Đã sao chép Prompt để dán vào công cụ AI bên ngoài.");
-    }
-
-    function buildReportText() {
-      return [
-        `Sản phẩm: ${document.getElementById("productTitle").value}`,
-        `Học sinh: ${document.getElementById("hoten").value || "(chưa nhập)"} | Lớp: ${document.getElementById("lop").value || "(chưa nhập)"}`,
-        `${document.getElementById("changeStat").textContent} | ${document.getElementById("kwStat").textContent}`,
-        `Prompt: ${document.getElementById("promptInput").value}`,
-        `Bản gốc: ${document.getElementById("baseContent").value}`,
-        `Sản phẩm cuối: ${document.getElementById("liveOutput").value}`
-      ].join("\n");
-    }
-
-    async function exportReport() {
-      await navigator.clipboard.writeText(buildReportText());
-      setStatus("Đã sao chép báo cáo nộp bài.");
-    }
-
-    function downloadProduct() {
-      const name = slug(document.getElementById("hoten").value || "san_pham");
-      const blob = new Blob([buildReportText()], { type: "text/plain;charset=utf-8" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `${name}_sang_tao_ai.txt`;
-      a.click();
-      URL.revokeObjectURL(a.href);
-      setStatus("Đã tải tệp sản phẩm .txt.");
-    }
-
-    async function submitToSheet() {
-      const lop = document.getElementById("lop").value.trim();
-      const hoten = document.getElementById("hoten").value.trim();
-      if (!lop || !hoten) {
-        setStatus("Nhập Lớp và Họ tên trước khi gửi bảng lớp.");
-        return;
-      }
-      if (!APPS_SCRIPT_URL) {
-        setStatus("Chưa gắn APPS_SCRIPT_URL (bài vẫn đã lưu cục bộ trên máy).");
-        return;
-      }
-      await fetch(APPS_SCRIPT_URL, {
-        method: "POST",
-        mode: "no-cors",
-        body: JSON.stringify({
-          timestamp: new Date().toISOString(),
-          lop,
-          hoten,
-          productTitle: document.getElementById("productTitle").value,
-          prompt: document.getElementById("promptInput").value,
-          base: document.getElementById("baseContent").value,
-          output: document.getElementById("liveOutput").value,
-          stats: document.getElementById("changeStat").textContent
-        })
-      });
-      setStatus("Đã gửi 1 dòng kết quả lên bảng lớp.");
-    }
-
-    function setStatus(msg) {
-      document.getElementById("status").textContent = msg;
-    }
-
-    loadTopic();
-  </script>
+/* ---------- Mở xưởng hoặc mở demo ---------- */
+let ready = false;
+async function route(){
+  const demo = location.hash.startsWith("#sp=");
+  $("viewer").hidden = !demo; $("studio").hidden = demo;
+  if(!demo){ if(!ready){ ready = true; setup(); } return; }
+  $("toStudio").href = location.href.split("#")[0] + "#";
+  try{
+    const data = await unpack(location.hash.slice(4));
+    if(typeof data.h !== "string") throw new Error("bad");
+    document.title = $("viewTitle").textContent = data.t || "Sản phẩm học sinh";
+    $("viewFrame").hidden = false; $("viewFail").hidden = true;
+    $("viewFrame").srcdoc = prepare(data.h);
+  }catch(e){ $("viewFrame").hidden = true; $("viewFail").hidden = false; }
+}
+addEventListener("hashchange", route);
+route();
+</script>
 </body>
 </html>
