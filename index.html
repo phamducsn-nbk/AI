@@ -62,6 +62,7 @@ select{min-height:42px;border:1px solid var(--line);border-radius:8px;background
 
 .stage{flex:1;min-height:0;display:flex;justify-content:center;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;position:relative}
 .stage iframe{width:100%;height:100%;border:0;background:#fff}
+.stage iframe[hidden]{display:block!important;visibility:hidden;position:absolute;inset:0}
 .stage.phone{background:#d3d9e7}
 .stage.phone iframe{width:390px;max-width:100%}
 #codeBox{width:100%;height:100%;border:0;resize:none;padding:16px;font:13px/1.6 ui-monospace,Consolas,monospace;tab-size:2}
@@ -235,23 +236,53 @@ function buildPrompt(request){
   ].filter(Boolean).join("\n\n");
 }
 
+const PAGE = /<!doctype html|<html[\s>]/i;
+const TAGS = /<(body|div|main|section|style|script|svg|canvas|h1)[\s>]/i;
+const isReact = t => /from\s+["']react|export default|className=/.test(t) && !PAGE.test(t);
+
 function extractHtml(text){
-  const block = text.match(/```(?:html)?\s*\n([\s\S]*?)```/i);
-  let s = (block ? block[1] : text).trim();
-  const start = s.search(/<!doctype html|<html[\s>]/i);
+  if(!TAGS.test(text) && !PAGE.test(text) && /&lt;/.test(text)){ // code bị đổi ký tự khi chép
+    const t = document.createElement("textarea"); t.innerHTML = text; text = t.value;
+  }
+  if(isReact(text)) return "";
+  const blocks = [...text.matchAll(/```([a-z]*)[^\n]*\n([\s\S]*?)(?:```|$)/gi)].map(m => ({lang:m[1].toLowerCase(), code:m[2].trim()}));
+  const main = blocks.find(x => PAGE.test(x.code)) || blocks.find(x => x.lang === "html") || blocks.find(x => !/^(css|js|javascript)$/.test(x.lang) && TAGS.test(x.code));
+  let s = (main ? main.code : text).trim();
+  const start = s.search(PAGE);
   if(start >= 0){
     s = s.slice(start);
     const end = s.toLowerCase().lastIndexOf("</html>");
     if(end >= 0) s = s.slice(0, end + 7);
-    return s.replace(/\n?```\s*$/, "");
+  }else{
+    if(!TAGS.test(s)) return "";
+    s = s.slice(s.indexOf("<"), s.lastIndexOf(">") + 1);
+    s = '<!DOCTYPE html>\n<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>\n' + s + "\n</body></html>";
   }
-  return /<(body|div|main|section|style|script|svg|canvas|h1)[\s>]/i.test(s)
-    ? '<!DOCTYPE html>\n<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>\n' + s + "\n</body></html>" : "";
+  // AI tách CSS và JavaScript thành khối riêng thì gộp lại vào một file
+  const join = re => blocks.filter(x => x !== main && re.test(x.lang)).map(x => x.code).join("\n\n");
+  const css = join(/^css$/), js = join(/^(js|javascript)$/);
+  const before = (tag, extra) => { const i = s.toLowerCase().lastIndexOf(tag); s = i < 0 ? s + extra : s.slice(0, i) + extra + s.slice(i); };
+  if(css){ s = s.replace(LOCAL_CSS, ""); before("</head>", "<style>\n" + css + "\n</style>\n"); }
+  if(js){ s = s.replace(LOCAL_JS, ""); before("</body>", "<script>\n" + js + "\n<\/script>\n"); }
+  return s;
 }
+const LOCAL_CSS = /<link\b[^>]*href=["'](?!https?:|\/\/|data:)[^"']+\.css[^"']*["'][^>]*>/gi;
+const LOCAL_JS = /<script\b[^>]*src=["'](?!https?:|\/\/|data:)[^"']+["'][^>]*>\s*<\/script>/gi;
+
+/* Tìm lý do sản phẩm không hiện, trả về lời giải thích cho học sinh */
+function diagnose(html){
+  const count = re => (html.match(re) || []).length;
+  if(!/<\/html>/i.test(html) || count(/<script\b/gi) > count(/<\/script>/gi) || count(/<style\b/gi) > count(/<\/style>/gi))
+    return "Code bị thiếu phần cuối. Em chép lại toàn bộ câu trả lời, hoặc nhờ AI viết lại gọn hơn.";
+  if(html.search(LOCAL_CSS) >= 0 || html.search(LOCAL_JS) >= 0)
+    return "Code đang gọi file CSS hoặc JavaScript nằm riêng nên thiếu nội dung. Cần gộp tất cả vào một file HTML.";
+  return "";
+}
+function showProblem(text){ lastError = text; $("problemText").textContent = text; $("problem").hidden = false; }
 
 /* Sản phẩm chạy trong khung cách ly. Đoạn này báo lỗi và thay localStorage bằng bộ nhớ tạm. */
 function prepare(html){
-  const guard = `<meta http-equiv="Content-Security-Policy" content="form-action 'none'"><script>(()=>{for(const n of["localStorage","sessionStorage"]){const m=new Map();try{Object.defineProperty(window,n,{value:{getItem:k=>m.has(String(k))?m.get(String(k)):null,setItem:(k,v)=>{m.set(String(k),String(v))},removeItem:k=>{m.delete(String(k))},clear:()=>m.clear(),key:i=>[...m.keys()][i]??null,get length(){return m.size}}})}catch(e){}}const r=t=>parent.postMessage({xuongLoi:String(t).slice(0,300)},"*");addEventListener("error",e=>{if(e.message)r(e.message+(e.lineno?" (dòng "+e.lineno+")":""))});addEventListener("unhandledrejection",e=>r(e.reason&&e.reason.message||e.reason))})()<\/script>`;
+  const guard = `<meta http-equiv="Content-Security-Policy" content="form-action 'none'"><script>(()=>{for(const n of["localStorage","sessionStorage"]){const m=new Map();try{Object.defineProperty(window,n,{value:{getItem:k=>m.has(String(k))?m.get(String(k)):null,setItem:(k,v)=>{m.set(String(k),String(v))},removeItem:k=>{m.delete(String(k))},clear:()=>m.clear(),key:i=>[...m.keys()][i]??null,get length(){return m.size}}})}catch(e){}}try{Object.defineProperty(document,"cookie",{get:()=>"",set(){}})}catch(e){}const r=t=>parent.postMessage({xuongLoi:String(t).slice(0,300)},"*");addEventListener("error",e=>{if(e.message)r(e.message+(e.lineno?" (dòng "+e.lineno+")":""))});addEventListener("load",()=>setTimeout(()=>{const b=document.body;if(!b||(!b.innerText.trim()&&!b.querySelector("canvas,svg,img,video,input,button")))parent.postMessage({xuongTrong:1},"*")},1500));addEventListener("unhandledrejection",e=>r(e.reason&&e.reason.message||e.reason))})()<\/script>`;
   const head = html.match(/<head(?:\s[^>]*)?>/i) || html.match(/<html(?:\s[^>]*)?>/i) || html.match(/<!doctype[^>]*>/i);
   if(!head) return guard + html;
   const i = head.index + head[0].length;
@@ -317,6 +348,7 @@ function render(){
   $("codeBox").value = has ? v.html : "";
   $("preview").srcdoc = has ? prepare(v.html) : "";
   showTab(has && $("tabCode").getAttribute("aria-pressed") === "true" ? "code" : "view");
+  if(has){ const why = diagnose(v.html); if(why) showProblem(why); }
   updateNote();
 }
 
@@ -379,8 +411,23 @@ async function generate(request){
   }
 }
 
+function useCode(text){
+  const html = extractHtml(text);
+  if(!html){
+    say(isReact(text) ? "AI trả về code React nên trang không chạy được. Em nhắn AI: “Viết lại thành một file HTML duy nhất, không dùng React”, rồi dán lại."
+      : "Chưa thấy code HTML. Em chép lại toàn bộ câu trả lời của AI nhé.", true);
+    return;
+  }
+  const note = $("prompt").value.trim();
+  addVersion(html, note && !PAGE.test(note) ? note : "Code dán vào");
+  $("paste").value = ""; $("prompt").value = ""; state.prompt = ""; save();
+  if(lastError) say("Code chưa chạy được. Em xem dòng báo dưới khung sản phẩm.", true);
+  else say("Sản phẩm đã hiện. Em xem thử và viết điều muốn sửa.");
+}
+
 async function start(){
   const request = $("prompt").value.trim();
+  if(PAGE.test(request) && /<\/\w+>/.test(request)) return useCode(request); // dán nhầm code vào ô mô tả
   if(request.length < 10){ say("Em mô tả thêm một chút nhé.", true); $("prompt").focus(); return; }
   if(AUTO){
     if(!$("classCode").value.trim()){ say("Em nhập mã lớp trước nhé.", true); $("classCode").focus(); return; }
@@ -415,17 +462,11 @@ function setup(){
   $("prompt").oninput = e => { state.prompt = e.target.value; save(); };
   $("go").onclick = start;
   $("cancel").onclick = () => controller && controller.abort("user");
-  $("usePaste").onclick = () => {
-    const html = extractHtml($("paste").value);
-    if(!html){ say("Chưa thấy code HTML. Em chép lại toàn bộ câu trả lời của AI nhé.", true); return; }
-    addVersion(html, $("prompt").value.trim() || "Code dán vào");
-    $("paste").value = ""; $("prompt").value = ""; state.prompt = ""; save();
-    say("Sản phẩm đã hiện. Em xem thử và viết điều muốn sửa.");
-  };
+  $("usePaste").onclick = () => useCode($("paste").value);
   $("sample").onclick = () => { addVersion(SAMPLE, "Sản phẩm mẫu"); say("Đây là bài mẫu. Em viết mô tả để làm bài của mình."); };
   $("tabView").onclick = () => showTab("view");
   $("tabCode").onclick = () => showTab("code");
-  $("applyCode").onclick = () => { if($("codeBox").value.trim()) addVersion($("codeBox").value, "Tự sửa code"); };
+  $("applyCode").onclick = () => { const h = extractHtml($("codeBox").value); if(h) addVersion(h, "Tự sửa code"); else say("Code trong ô chưa phải là HTML.", true); };
   $("versions").onchange = e => { state.at = +e.target.value; save(); render(); };
   $("phone").onclick = () => {
     const on = $("stage").classList.toggle("phone");
@@ -449,13 +490,13 @@ function setup(){
     state = fresh(); $("title").value = $("prompt").value = $("paste").value = ""; save(); say(""); render();
   };
   $("fix").onclick = () => {
-    $("prompt").value = state.prompt = "Sản phẩm đang báo lỗi: " + lastError + ". Hãy tìm nguyên nhân và sửa.";
+    $("prompt").value = state.prompt = lastError + "\nHãy tìm nguyên nhân, sửa lại và trả về một file HTML đầy đủ, có cả CSS và JavaScript bên trong.";
     save(); start();
   };
   addEventListener("message", e => {
-    if(e.source !== $("preview").contentWindow || !e.data || typeof e.data.xuongLoi !== "string") return;
-    lastError = e.data.xuongLoi.slice(0, 300);
-    $("problemText").textContent = "Sản phẩm đang có lỗi: " + lastError; $("problem").hidden = false;
+    if(e.source !== $("preview").contentWindow || !e.data || lastError) return; // giữ lỗi đầu tiên
+    if(typeof e.data.xuongLoi === "string") showProblem("Sản phẩm đang có lỗi: " + e.data.xuongLoi.slice(0, 300));
+    else if(e.data.xuongTrong) showProblem("Code đã chạy nhưng trang không có nội dung nào hiện ra.");
   });
   render();
 }
