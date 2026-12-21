@@ -94,6 +94,19 @@ select{min-height:42px;border:1px solid var(--line);border-radius:8px;background
 .field textarea{min-height:42px;line-height:1.45}
 .color{display:flex;align-items:center;gap:8px;margin:0;font-size:14px}
 .color input{width:40px;height:34px;padding:2px;border:1px solid var(--line);border-radius:7px;background:#fff}
+#contentBox{position:absolute;inset:0;overflow:auto;background:#f4f6fa;padding:16px}
+#contentBox .inner{max-width:760px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+#contentList{grid-template-columns:minmax(0,1fr)}
+#contentBox h2{font-size:18px;margin-top:6px}
+.group{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:12px}
+.group .top,.float .top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.group .top{flex-wrap:wrap}
+.group .top .tools{display:flex;flex-wrap:wrap}
+.group .top .tools .btn{padding:6px 8px;font-size:14px}
+.group .thumb{width:86px;height:58px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
+.field textarea,.field input{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;resize:vertical;background:#fff}
+.field input{min-height:42px;max-width:180px}
+.field small{color:var(--muted)}
 /* Trang vở ô li */
 .notebook{background:var(--paper);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;overflow-y:auto}
 .notebook header{padding:18px 22px 12px}
@@ -133,6 +146,7 @@ input[type=text]{width:100%;min-height:42px;border:1px solid var(--line);border-
   .product{padding:14px}
   .stage{flex:none;height:72vh}
   #phone{display:none}
+  .tabs button{padding:6px 8px;font-size:14px}
   .float,#blockPanel{position:fixed;left:8px!important;right:8px;top:auto!important;bottom:8px;width:auto;max-height:60vh}
 }
 @media(prefers-reduced-motion:reduce){.pen::after{animation:none;width:100%}}
@@ -146,6 +160,7 @@ input[type=text]{width:100%;min-height:42px;border:1px solid var(--line);border-
       <div class="tabs">
         <button id="tabView" aria-pressed="true">Dùng thử</button>
         <button id="tabDesign" aria-pressed="false">Thiết kế</button>
+        <button id="tabContent" aria-pressed="false">Nội dung</button>
         <button id="tabCode" aria-pressed="false">Code HTML</button>
       </div>
       <select id="versions" aria-label="Chọn phiên bản" hidden></select>
@@ -155,7 +170,7 @@ input[type=text]{width:100%;min-height:42px;border:1px solid var(--line);border-
       <button class="btn" id="phone" aria-pressed="false">Xem cỡ điện thoại</button>
     </div>
 
-    <p id="tip" hidden>Bấm “Sửa nội dung” cạnh bài viết để sửa chữ, bấm vào ảnh hoặc banner để thay ảnh. Muốn chơi thử thì chọn Dùng thử.</p>
+    <p id="tip" hidden>Bấm “Sửa nội dung” cạnh bài viết để sửa chữ, bấm vào ảnh hoặc banner để thay ảnh. Tab Nội dung có đủ mọi câu chữ, kể cả phần chưa hiện ra.</p>
     <div class="stage" id="stage">
       <div class="empty" id="empty">
         <h2>Sản phẩm của em sẽ hiện ở đây</h2>
@@ -163,19 +178,21 @@ input[type=text]{width:100%;min-height:42px;border:1px solid var(--line);border-
         <button class="btn" id="sample">Xem thử một sản phẩm mẫu</button>
       </div>
       <iframe id="preview" title="Xem trước sản phẩm" sandbox="allow-scripts allow-forms allow-modals" hidden></iframe>
+      <div id="contentBox" hidden><div class="inner"><input type="text" id="contentFind" placeholder="Tìm câu chữ cần sửa" aria-label="Tìm câu chữ cần sửa"><div id="contentList" style="display:grid;gap:14px"></div></div></div>
       <textarea id="codeBox" aria-label="Code HTML" spellcheck="false" hidden></textarea>
       <div id="blockPanel" class="float" role="group" aria-label="Sửa nội dung bài viết" hidden>
         <div class="top"><strong>Sửa nội dung</strong><button class="close" id="bClose" aria-label="Đóng">×</button></div>
-        <p class="hint" id="bNone">Chữ ở đây do code tạo ra khi chạy. Em viết yêu cầu vào ô mô tả để AI sửa giúp.</p>
+        <p class="hint" id="bNone">Phần này là số do trò chơi tự tính, như điểm hay thời gian. Các câu chữ khác em xem ở tab Nội dung.</p>
         <div id="bFields" style="display:grid;gap:12px"></div>
         <button class="btn" id="bAdd">Thêm đoạn văn</button>
         <button class="btn main" id="bDone">Xong</button>
       </div>
       <div id="panel" class="float" role="group" aria-label="Chỉnh phần đang chọn" hidden>
         <div class="top"><strong id="pName"></strong><button class="close" id="pClose" aria-label="Đóng">×</button></div>
-        <p class="hint" id="pDyn">Phần này do code tạo ra khi chạy. Em tải ảnh lên hoặc viết yêu cầu để AI thay giúp.</p>
+        <p class="hint" id="pDyn"></p>
         <button class="btn main" id="pImage"></button>
-        <div id="pTextBox"><label for="pText">Nội dung</label><textarea id="pText"></textarea></div>
+        <div id="pFields" style="display:grid;gap:12px"></div>
+        <button class="btn" id="pAsk">Tải ảnh lên cho AI dùng</button>
         <button class="btn" id="pBg"></button>
         <button class="btn" id="pBgOff">Gỡ ảnh nền</button>
         <div class="pair" id="pColors">
@@ -201,9 +218,10 @@ input[type=text]{width:100%;min-height:42px;border:1px solid var(--line);border-
     <div class="submit">
       <div class="bar">
         <strong>Nộp bài</strong>
-        <button class="btn main" id="copyLink" disabled>Chép link demo</button>
+        <button class="btn" id="copyLink" disabled>Chép link demo</button>
         <button class="btn" id="copyCode" disabled>Chép code HTML</button>
-        <button class="btn" id="download" disabled>Tải file</button>
+        <button class="btn main" id="downloadTxt" disabled>TẢI FILE .TXT</button>
+        <button class="btn" id="download" disabled>Tải file .html</button>
         <span class="space"></span>
         <a class="btn" id="form" target="_blank" rel="noopener" hidden>Mở Google Form</a>
       </div>
@@ -224,6 +242,11 @@ input[type=text]{width:100%;min-height:42px;border:1px solid var(--line);border-
       <div id="classBox" hidden><label for="classCode">Mã lớp</label><input type="text" id="classCode" autocomplete="off" placeholder="Thầy cô sẽ cho em mã này"></div>
       <button class="btn main wide" id="go"></button>
       <p class="message" id="message" role="status"></p>
+      <div class="returnBox">
+        <button class="btn wide" id="upload">TẢI FILE LÊN</button>
+        <p class="hint">Mở sản phẩm từ file .txt hoặc .html có chứa code. Sản phẩm sẽ hiện ngay ở khung bên cạnh.</p>
+        <input type="file" id="codeFile" accept=".txt,.html,.htm,text/plain,text/html" hidden>
+      </div>
       <div class="returnBox" id="returnBox">
         <p class="hint">Dán lời nhắc vào công cụ AI mà thầy cô cho phép. Khi AI trả lời, chép toàn bộ câu trả lời và dán xuống đây.</p>
         <div><label for="paste">Câu trả lời của AI</label><textarea id="paste" spellcheck="false" placeholder="Dán code AI trả về"></textarea></div>
@@ -247,7 +270,7 @@ const KEY = "xuong-sang-tao-ai-v1";
 const AUTO = /^https:\/\/script\.google\.com\//.test(CONFIG.LINK_APPS_SCRIPT.trim());
 const MAX_LINK = 45000; // một ô Google Sheets chứa tối đa 50.000 ký tự
 const fresh = () => ({title:"", prompt:"", versions:[], at:-1, images:{}, nextImage:1});
-let mode = "view", source = null, picked = null, undoList = [], lastEdit = "", nextId = 0;
+let mode = "view", source = null, picked = null, undoList = [], lastEdit = "", nextId = 0, stale = false;
 let state = fresh(), controller = null, lastError = "";
 
 const IDEAS = {
@@ -313,7 +336,7 @@ function buildPrompt(request){
     "TÊN SẢN PHẨM: " + ($("title").value.trim() || "Tự đặt tên phù hợp"),
     (old ? "YÊU CẦU CHỈNH SỬA:\n" : "MÔ TẢ CỦA HỌC SINH:\n") + request,
     old ? "CODE HIỆN TẠI:\n```html\n" + old.html + "\n```\nGiữ nguyên những phần không được yêu cầu sửa." : "",
-    "QUY TẮC:\n- Trả về MỘT file HTML hoàn chỉnh, CSS và JavaScript nằm trong file. Không dùng React, thư viện hay ảnh từ bên ngoài.\n- Trang giới thiệu, truyện, bài thuyết trình: có banner đầu trang bằng thẻ <header class=\"banner\"> và đặt ảnh ở chỗ phù hợp bằng <img src=\"anh-cho-trong.jpg\" alt=\"mô tả ảnh\"> viết sẵn trong HTML, có kích thước cố định và object-fit: cover. Học sinh sẽ tự tải ảnh của mình lên thay. Trò chơi, mô phỏng: vẽ hình bằng CSS, SVG hoặc emoji.\n" + photos + "- Chữ hiển thị bằng tiếng Việt, trừ khi mô tả yêu cầu khác. Kiến thức phải chính xác.\n- Dùng tốt trên điện thoại và máy tính, hỗ trợ cả chạm lẫn chuột, chữ dễ đọc.\n- Nội dung phù hợp lứa tuổi học sinh. Không thu thập thông tin cá nhân.\n- Code gọn, dưới 25.000 ký tự.\n- Chỉ trả về code trong một khối ```html, không giải thích."
+    "QUY TẮC:\n- Trả về MỘT file HTML hoàn chỉnh, CSS và JavaScript nằm trong file. Không dùng React, thư viện hay ảnh từ bên ngoài.\n- Trang giới thiệu, truyện, bài thuyết trình: có banner đầu trang bằng thẻ <header class=\"banner\"> và đặt ảnh ở chỗ phù hợp bằng <img src=\"anh-cho-trong.jpg\" alt=\"mô tả ảnh\"> viết sẵn trong HTML, có kích thước cố định và object-fit: cover. Học sinh sẽ tự tải ảnh của mình lên thay. Trò chơi, mô phỏng: vẽ hình bằng CSS, SVG hoặc emoji.\n" + photos + "- Để học sinh tự sửa được: bài viết, tiêu đề, đoạn văn viết sẵn trong HTML, không tạo bằng JavaScript. Dữ liệu mà JavaScript cần (câu hỏi, đáp án, lời thoại, thông báo, emoji nhân vật, thời gian, số mạng, điểm, tốc độ) đặt trong const TUY_CHINH = {...} ở đầu script, mỗi câu là một chuỗi riêng, mỗi con số có ghi chú tiếng Việt ở cuối dòng bằng //.\n- Chữ hiển thị bằng tiếng Việt, trừ khi mô tả yêu cầu khác. Kiến thức phải chính xác.\n- Dùng tốt trên điện thoại và máy tính, hỗ trợ cả chạm lẫn chuột, chữ dễ đọc.\n- Nội dung phù hợp lứa tuổi học sinh. Không thu thập thông tin cá nhân.\n- Code gọn, dưới 25.000 ký tự.\n- Chỉ trả về code trong một khối ```html, không giải thích."
   ].filter(Boolean).join("\n\n");
 }
 
@@ -326,7 +349,7 @@ function extractHtml(text){
     const t = document.createElement("textarea"); t.innerHTML = text; text = t.value;
   }
   if(isReact(text)) return "";
-  const blocks = [...text.matchAll(/```([a-z]*)[^\n]*\n([\s\S]*?)(?:```|$)/gi)].map(m => ({lang:m[1].toLowerCase(), code:m[2].trim()}));
+  const blocks = /^\s*(<!doctype html|<html[\s>])/i.test(text) ? [] : [...text.matchAll(/```([a-z]*)[^\n]*\n([\s\S]*?)(?:```|$)/gi)].map(m => ({lang:m[1].toLowerCase(), code:m[2].trim()}));
   const main = blocks.find(x => PAGE.test(x.code)) || blocks.find(x => x.lang === "html") || blocks.find(x => !/^(css|js|javascript)$/.test(x.lang) && TAGS.test(x.code));
   let s = (main ? main.code : text).trim();
   const start = s.search(PAGE);
@@ -384,6 +407,18 @@ function applyEdit(doc, op, url){
     else if(op.t === "style"){ for(const k in op.css) set(k, op.css[k]); }
     else if(op.t === "text"){ const n = el.childNodes[op.n]; if(n && n.nodeType === 3){ n.data = op.v; if(op.v.includes("\n")) set("white-space", "pre-line"); } }
     else if(op.t === "para" || op.t === "paraNew"){ const p = op.t === "para" ? el.cloneNode(false) : doc.createElement("p"); p.removeAttribute("id"); p.removeAttribute("data-xuong-chon"); p.setAttribute("data-xuong", op.newId); p.textContent = op.v; el.after(p); }
+    else if(op.t === "rule"){ // phần do code tạo: ghi vào thẻ style để lần chạy nào cũng áp dụng
+      if(!el.hasAttribute("data-tk")) el.setAttribute("data-tk", op.tk);
+      let st = doc.getElementById("tk-style");
+      if(!st){ st = doc.createElement("style"); st.id = "tk-style"; doc.head.append(st); }
+      const sel = '[data-tk="' + el.getAttribute("data-tk") + '"] ' + op.sel, lines = st.textContent.split("\n").filter(Boolean);
+      const at = lines.findIndex(l => l.startsWith(sel + "{")), map = {};
+      if(at >= 0) lines[at].slice(sel.length + 1, -1).split(";").forEach(d => { const k = d.indexOf(":"); if(k > 0) map[d.slice(0, k)] = d.slice(k + 1); });
+      for(const k in op.css) map[k] = op.css[k] + "!important";
+      const line = sel + "{" + Object.entries(map).map(([k, v]) => k + ":" + v).join(";") + "}";
+      at >= 0 ? lines[at] = line : lines.push(line);
+      st.textContent = lines.join("\n");
+    }
     else if(op.t === "del") el.remove();
   });
 }
@@ -396,6 +431,9 @@ function frameEditor(applyEdit){
   const hex = c => { const m = (c.match(/[\d.]+/g) || []).map(Number); return m.length < 3 || m[3] === 0 ? "#ffffff" : "#" + m.slice(0, 3).map(n => Math.round(n).toString(16).padStart(2, "0")).join(""); };
   const mark = el => { if(chosen) chosen.removeAttribute("data-xuong-chon"); chosen = el; if(el) el.setAttribute("data-xuong-chon", ""); };
   const AREA = 'header,section,footer,article,[class*="banner" i],[class*="hero" i],[id*="banner" i],[class*="card" i]';
+  let refs = [], lastBlock = null;
+  const page = () => document.body.innerText.slice(0, 30000);
+  const selOf = el => el.tagName.toLowerCase() + [...el.classList].filter(c => /^[\w-]+$/.test(c) && !/^(active|selected|show|hidden|correct|wrong|open|on)$/i.test(c)).slice(0, 2).map(c => "." + c).join("");
   function choose(el, wide){
     if(!el || el === document.documentElement) el = document.body;
     const svg = el.closest("svg"); if(svg) el = svg;
@@ -408,6 +446,7 @@ function frameEditor(applyEdit){
     const rgb = (getComputedStyle(area.querySelector("h1,h2,h3,p") || area).color.match(/[\d.]+/g) || [0,0,0]).map(Number);
     mark(el);
     parent.postMessage({xuongChon:{
+      ref:n < 0 ? -1 : refs.push(el.childNodes[n]) - 1, page:page(), sel:selOf(el), src:tag === "img" ? el.getAttribute("src") : "", nth:tag === "img" ? [...document.images].filter(x => x.getAttribute("src") === el.getAttribute("src") && !x.hasAttribute("data-xuong")).indexOf(el) : 0,
       id:+owner.dataset.xuong, dyn:owner !== el || kind === "canvas", kind, tag, n, text:n < 0 ? null : el.childNodes[n].data,
       rect:{x:box.x, y:box.y, w:box.width, h:box.height}, font:parseFloat(cs.fontSize), color:hex(cs.color), fill:hex(cs.backgroundColor),
       areaId:+area.dataset.xuong, areaTag:area.tagName.toLowerCase(), areaName:area.className + " " + area.id,
@@ -422,18 +461,17 @@ function frameEditor(applyEdit){
   const top = el => { let t = el; while(t !== document.body && t.parentElement !== document.body) t = t.parentElement; return t !== el && /^(DIV|MAIN|FORM|ASIDE|NAV)$/.test(t.tagName) ? t : document.body; };
   function blocks(){
     const map = new Map();
-    for(const el of document.querySelectorAll("[data-xuong]")){
+    for(const el of document.body.querySelectorAll("*")){
       if(el.closest("svg") || /^(SCRIPT|STYLE|NOSCRIPT|OPTION|TEXTAREA|TEMPLATE)$/.test(el.tagName)) continue;
       const own = [];
-      el.childNodes.forEach((x, n) => { if(x.nodeType === 3 && x.data.trim()) own.push({node:x, id:+el.dataset.xuong, n, text:x.data, tag:el.tagName.toLowerCase()}); });
+      el.childNodes.forEach((x, n) => { if(x.nodeType === 3 && x.data.trim()) own.push({node:x, id:+el.dataset.xuong || 0, n, text:x.data, tag:el.tagName.toLowerCase()}); });
       if(!own.length || !el.getClientRects().length) continue;
       let b = el.closest(BLOCK) || top(el);
       if(b.tagName === "LI" && !b.querySelector("h1,h2,h3,h4,p")) b = b.parentElement.closest(BLOCK) || top(b); // danh sách ngắn thuộc về cả bài
-      if(!b.dataset.xuong) continue;
       map.has(b) ? map.get(b).push(...own) : map.set(b, own);
     }
     const before = (a, b) => a.node.compareDocumentPosition(b.node) & 4 ? -1 : 1; // đúng thứ tự đọc
-    for(const [b, list] of map) { list.sort(before); const out = list.map(({node, ...x}) => x); out.first = list[0].node; map.set(b, out); }
+    for(const [b, list] of map) { list.sort(before); list.first = list[0].node; }
     return map;
   }
   function place(){
@@ -453,8 +491,8 @@ function frameEditor(applyEdit){
     }
   }
   function openBlock(b){
-    const q = b.getBoundingClientRect(); mark(b);
-    parent.postMessage({xuongBai:{id:+b.dataset.xuong, rect:{x:q.x, y:Math.max(0, q.y), w:q.width, h:q.height}, items:[...(blocks().get(b) || [])]}}, "*");
+    const q = b.getBoundingClientRect(); mark(b); lastBlock = b;
+    parent.postMessage({xuongBai:{page:page(), rect:{x:q.x, y:Math.max(0, q.y), w:q.width, h:q.height}, items:(blocks().get(b) || []).map(({node, ...x}) => ({...x, ref:refs.push(node) - 1}))}}, "*");
   }
   addEventListener("scroll", () => on && place(), true); addEventListener("resize", () => on && place());
   setInterval(() => on && place(), 400);
@@ -482,9 +520,194 @@ function frameEditor(applyEdit){
     if(d.op) applyEdit(document, d.op, d.url);
     if(d.select) choose(document.querySelector('[data-xuong="' + d.select + '"]'));
     if(d.up && chosen) choose(chosen.parentElement, true);
-    if(d.block){ const b = document.querySelector('[data-xuong="' + d.block + '"]'); if(b) openBlock(b); }
+    if(d.block && lastBlock) openBlock(lastBlock);
+    if("live" in d && refs[d.live]) refs[d.live].data = d.text;
     if(d.clear) mark(null);
   });
+}
+
+/* ---------- Tìm câu chữ nằm trong JavaScript để sửa mà không cần mở code ---------- */
+const PIC = /\p{Extended_Pictographic}/u;
+const TEXT_KEYS = /^(q|question|prompt|text|title|label|msg|message|answers?|options?|choices?|content|desc\w*|hint|expl\w*|correct|word|meaning|cau\w*|dap\w*|noi\w*|tieu\w*|lua\w*|giai\w*|goi\w*|thong\w*|loi\w*|tu|nghia)$/i;
+const CODE_CALL = /(getElementById|querySelector(All)?|createElement(NS)?|addEventListener|removeEventListener|getContext|closest|matches|classList\.\w+|(get|set|remove)(Item|Attribute|Property|PropertyValue)|console\.\w+|import|require|fetch|Error|Audio)\s*\(\s*$|\.(className|id|cssText|font|fillStyle|strokeStyle|textAlign|type|href|src|style\.\w+)\s*\+?=\s*$/;
+
+function humanText(v, key, before){
+  const t = v.trim();
+  if(!t || CODE_CALL.test(before)) return false;
+  if(PIC.test(t)) return true;
+  if(/[{}]|;\s*[\w-]+\s*:|^[\w-]+\s*:\s*[^;]+;|\bpx\b|\d(px|rem|em|vh|vw|deg|ms)\b|rgba?\(|hsla?\(|sans-serif|^[.#][\w-]+|^use strict$|^[\w./-]+\.(png|jpe?g|svg|gif|mp3|wav|js|css)$|^https?:|^data:|^[MmLlHhVvCcZz][\d\s.,-]+/.test(t)) return false;
+  if(/[^\x00-\x7f]/.test(t) && /\p{L}/u.test(t)) return true;
+  if(TEXT_KEYS.test(key)) return !/^#[0-9a-f]{3,8}$/i.test(t);
+  if(!/[A-Za-z]/.test(t)) return false;
+  if(/\s/.test(t)) return !/^[a-z0-9]+(-[a-z0-9]+)+(\s|$)/.test(t) && !/^[a-z]+(\s[a-z]+-[a-z-]+)+$/.test(t);
+  return /^[A-Z][a-z]+[!?.:]?$/.test(t) && !/^(Arrow\w*|Enter|Escape|Space|Tab|Shift|Control|Arial|Georgia|Verdana)$/.test(t);
+}
+const entity = t => { if(!t.includes("&")) return t; const e = document.createElement("textarea"); e.innerHTML = t; return e.value; };
+function decodeRaw(raw, html){
+  const t = raw.replace(/\\(u\{([0-9a-f]+)\}|u([0-9a-f]{4})|x([0-9a-f]{2})|\r?\n|[\s\S])/gi, (m, a, b, c, d) => b || c || d ? String.fromCodePoint(parseInt(b || c || d, 16)) : a === "n" ? "\n" : a === "t" ? "\t" : /^\r?\n$/.test(a) ? "" : a);
+  return html ? entity(t) : t;
+}
+function encodeRaw(v, q, html){
+  if(html) v = v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\s*\n\s*/g, " ");
+  v = v.replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/<\/(script)/gi, "<\\/$1");
+  return q === "`" ? v.replace(/`/g, "\\`").replace(/\$\{/g, "\\${") : v.split(q).join("\\" + q);
+}
+
+function scanCode(code){
+  const segs = [], objs = [], nums = [], stack = [], n = code.length;
+  let i = 0, key = "", word = "", prev = "", inTag = false, lastText = "";
+  const topOf = () => stack[stack.length - 1];
+  const obj = () => { for(let k = stack.length - 1; k >= 0; k--) if(stack[k].obj) return stack[k].obj; return null; };
+  function pieces(a, b, q, m){
+    const html = inTag || /<[a-z\/!]/i.test(code.slice(a, b));
+    for(let p = a;;){
+      if(inTag){ const e = code.indexOf(">", p); if(e < 0 || e >= b) return; inTag = false; p = e + 1; }
+      const f = code.slice(p, b).search(/<(?=[a-z\/!])/i), e = f < 0 ? b : p + f, raw = code.slice(p, e);
+      const lead = raw.match(/^(?:\s|\\[nt])*/)[0].length, trail = lead === raw.length ? 0 : raw.match(/(?:\s|\\[nt])*$/)[0].length;
+      const val = decodeRaw(raw.slice(lead, raw.length - trail), html);
+      segs.push({start:p + lead, end:e - trail, val, q, html, obj:obj(), ...m, human:!m.link && humanText(val, m.key, m.before)});
+      if(f < 0) return;
+      inTag = true; p = e + 1;
+    }
+  }
+  const meta = (a, b) => {
+    const before = code.slice(Math.max(0, a - 70), a - 1), after = code.slice(b + 1, b + 40);
+    const isKey = /^\s*:/.test(after) && topOf() && topOf().ch === "{" && /[{,]\s*$/.test(before);
+    return {key, before, isKey, link:isKey || /([=!]==?|\bcase|includes\(|indexOf\()\s*$/.test(before) || /^\s*[=!]==?/.test(after)};
+  };
+  (function walk(nested){
+    const base = stack.length;
+    while(i < n){
+      const c = code[i];
+      if(/\s/.test(c)){ i++; continue; }
+      if(c === "/" && code[i + 1] === "/"){ const e = code.indexOf("\n", i); i = e < 0 ? n : e; continue; }
+      if(c === "/" && code[i + 1] === "*"){ const e = code.indexOf("*/", i + 2); i = e < 0 ? n : e + 2; continue; }
+      if(c === '"' || c === "'"){
+        const a = ++i;
+        while(i < n && code[i] !== c && code[i] !== "\n") i += code[i] === "\\" ? 2 : 1;
+        pieces(a, i, c, meta(a, i)); lastText = code.slice(a, i); i++; prev = '"'; continue;
+      }
+      if(c === "`"){
+        i++;
+        const saved = key;
+        for(;;){
+          const a = i;
+          while(i < n && code[i] !== "`" && !(code[i] === "$" && code[i + 1] === "{")) i += code[i] === "\\" ? 2 : 1;
+          pieces(a, Math.min(i, n), "`", {...meta(a, i), link:false, isKey:false});
+          if(i >= n || code[i] === "`"){ i++; break; }
+          const tag = inTag; inTag = false; i += 2; walk(true); inTag = tag; key = saved;
+        }
+        prev = '"'; continue;
+      }
+      if(c === "/" && (!prev || "(,=:[!&|?{};+-*%~^<>".includes(prev) || (prev === "w" && /^(return|typeof|case)$/.test(word)))){
+        let set = false; i++;
+        while(i < n && (set || code[i] !== "/") && code[i] !== "\n"){ if(code[i] === "\\") i++; else if(code[i] === "[") set = true; else if(code[i] === "]") set = false; i++; }
+        i++; prev = '"'; continue;
+      }
+      if(/[0-9]/.test(c)){
+        const m = code.slice(i, i + 40).match(/^\d[\w.]*/)[0];
+        const line = code.slice(i, i + 200).split("\n")[0].match(/\/\/\s*(.+)$/);
+        if(/^\d+(\.\d+)?$/.test(m) && (prev === ":" || prev === "[" || prev === ",") && key) nums.push({start:i, end:i + m.length, val:m, key, obj:obj(), note:line ? line[1].trim() : ""});
+        i += m.length; prev = "w"; word = ""; continue;
+      }
+      if(/[\p{L}_$]/u.test(c)){ word = code.slice(i, i + 200).match(/^[\p{L}\p{N}_$]+/u)[0]; i += word.length; prev = "w"; continue; }
+      if(c === "{"){
+        const o = {start:i, end:n, parent:obj(), arr:topOf() && topOf().ch === "[" ? topOf() : null, name:key};
+        objs.push(o); stack.push({ch:"{", obj:o, key}); key = "";
+      }
+      else if(c === "[" || c === "(") stack.push({ch:c, key});
+      else if(c === "}" || c === "]" || c === ")"){
+        if(nested && c === "}" && stack.length === base){ i++; return; }
+        const t = stack.pop(); if(t){ if(t.obj) t.obj.end = i + 1; key = t.key; }
+      }
+      else if(c === ":") key = prev === '"' ? lastText : word;
+      else if(c === "=" && code[i + 1] !== "=" && code[i + 1] !== ">" && !"=!<>".includes(prev)) key = prev === "w" ? word : key;
+      else if(c === ",") key = topOf() && topOf().ch === "[" ? topOf().key : topOf() && topOf().ch === "{" ? "" : key;
+      else if(c === ";"){ key = ""; inTag = false; }
+      prev = c; i++;
+    }
+  })(false);
+  const groupOf = o => { let g = o; for(let p = o; p; p = p.parent) if(p.arr) g = p; return g; };
+  const inConfig = o => { for(; o; o = o.parent) if(o.name === "TUY_CHINH") return true; return false; };
+  segs.forEach((x, k) => { x.i = k; x.group = groupOf(x.obj); });
+  nums.forEach((x, k) => { x.i = k; x.group = groupOf(x.obj); x.ok = inConfig(x.obj); });
+  const pics = [...code.matchAll(IMG_NAME)].map((m, k) => {
+    let o = null; for(const x of objs) if(x.start < m.index && x.end > m.index && (!o || x.start > o.start)) o = x;
+    return {i:k, start:m.index, end:m.index + m[0].length, val:m[0], group:groupOf(o)};
+  });
+  return {segs, objs, nums, pics};
+}
+
+/* Nơi chứa code: thẻ script và các thuộc tính onclick... */
+function codePlaces(){
+  const list = [...source.querySelectorAll("script:not([src])")].filter(x => x.type !== "importmap").map(el => ({get:() => el.textContent, set:v => { el.textContent = v; }}));
+  source.querySelectorAll("body, body *").forEach(el => [...el.attributes].forEach(a => { if(/^on\w+$/.test(a.name)) list.push({get:() => el.getAttribute(a.name), set:v => el.setAttribute(a.name, v)}); }));
+  return list;
+}
+const scanned = new Map();
+function scan(place){
+  const code = place.get();
+  if(!scanned.has(code)){ if(scanned.size > 60) scanned.clear(); scanned.set(code, scanCode(code)); }
+  return scanned.get(code);
+}
+function splice(place, ranges){ // ranges: [bắt đầu, kết thúc, chữ mới]
+  let code = place.get();
+  for(const [a, b, t] of ranges.sort((x, y) => y[0] - x[0])) code = code.slice(0, a) + t + code.slice(b);
+  place.set(code);
+}
+const flat = t => t.normalize("NFC").replace(/\s+/g, " ").trim();
+
+/* Gom các chuỗi giống nhau trong cùng một mục (ví dụ lựa chọn và đáp án đúng) để sửa cùng lúc */
+function codeField(place, list){
+  const all = scan(place).segs, val = list[0].val, ids = new Set(list.map(x => x.i));
+  if(val.trim()) all.forEach(x => { if(x.val === val && (x.link || list.some(y => y.isKey))) ids.add(x.i); });
+  const shown = all.filter(x => ids.has(x.i) && !x.link).length;
+  return {value:val, key:list[0].key, count:Math.max(shown, 1), oneLine:list.some(x => x.html), undoKey:"js" + codePlaces().length + place.get().length % 7 + [...ids].join(),
+    set(v){ const now = scan(place).segs; splice(place, [...ids].map(k => now[k]).filter(Boolean).map(x => [x.start, x.end, encodeRaw(v, x.q, x.html)])); }};
+}
+
+/* Từ dòng chữ đang hiện trên trang, tìm chuỗi đã tạo ra nó */
+function findInCode(text, page){
+  const T = flat(text), seen = flat(page), found = [];
+  if(!T) return [];
+  const pick = want => {
+    const groups = new Map();
+    for(const place of codePlaces()) for(const x of scan(place).segs){
+      if(!x.val.trim() || flat(x.val) !== want || CODE_CALL.test(x.before) || (x.link && !x.isKey)) continue;
+      const k = place.get() + (x.group ? x.group.start : -1);
+      if(!groups.has(k)) groups.set(k, {place, list:[], group:x.group, score:0});
+      groups.get(k).list.push(x);
+    }
+    for(const g of groups.values()) if(g.group) g.score = scan(g.place).segs.filter(x => x.group === g.group && x.val.trim().length > 1 && flat(x.val) !== want && seen.includes(flat(x.val))).length;
+    const best = [...groups.values()].sort((a, b) => b.score - a.score)[0];
+    return best ? codeField(best.place, best.list) : null;
+  };
+  const exact = pick(T);
+  if(exact) return [exact];
+  let rest = T;
+  const parts = [...new Set(codePlaces().flatMap(p => scan(p).segs.filter(x => x.human).map(x => flat(x.val))))].filter(v => v.length > 1 && T.includes(v)).sort((a, b) => b.length - a.length);
+  for(const v of parts) if(rest.includes(v)){ const at = T.indexOf(v), f = pick(v); rest = rest.replace(v, "\u0000"); if(f) found.push({at, f}); }
+  return found.sort((a, b) => a.at - b.at).map(x => x.f);
+}
+
+/* Tìm ảnh do code tạo ra */
+function findPicture(src, nth, page){
+  let name = src;
+  if(src === EMPTY_IMG) name = "anh-cho-trong.jpg";
+  else for(const id in state.images) if(state.images[id].d === src) name = nameOf(id);
+  if(!name || name.length > 400) return null;
+  const seen = flat(page), hits = [];
+  for(const place of codePlaces()){
+    const code = place.get(), info = scan(place);
+    for(let at = code.indexOf(name); at >= 0; at = code.indexOf(name, at + name.length)){
+      let o = null; for(const x of info.objs) if(x.start < at && x.end > at && (!o || x.start > o.start)) o = x;
+      const near = o ? info.segs.filter(x => x.obj === o && x.val.trim().length > 1 && seen.includes(flat(x.val))).length : 0;
+      hits.push({place, at, near});
+    }
+  }
+  if(!hits.length) return null;
+  const top = Math.max(...hits.map(h => h.near)), best = hits.filter(h => h.near === top), hit = best[Math.max(0, nth) % best.length];
+  return id => splice(hit.place, [[hit.at, hit.at + name.length, nameOf(id)]]);
 }
 
 /* Đánh số từng phần của trang để biết học sinh đang bấm vào đâu */
@@ -558,7 +781,7 @@ function save(){
   try{ localStorage.setItem(KEY, pack(state.versions)); }
   catch(e){
     try{ localStorage.setItem(KEY, pack(current() ? [current()] : [])); }
-    catch(e2){ if(!warned){ warned = true; say("Máy không tự lưu được bài. Em nhớ bấm Tải file trước khi đóng trang.", true); } }
+    catch(e2){ if(!warned){ warned = true; say("Máy không tự lưu được bài. Em nhớ bấm TẢI FILE .TXT trước khi đóng trang.", true); } }
   }
 }
 let saveTimer;
@@ -585,17 +808,22 @@ function render(){
   const v = current(), has = !!v;
   $("empty").hidden = has;
   $("problem").hidden = true; lastError = "";
-  for(const id of ["copyLink","copyCode","download"]) $(id).disabled = !has;
+  for(const id of ["copyLink","copyCode","downloadTxt","download"]) $(id).disabled = !has;
   $("ideaBox").hidden = !!base();
   $("promptLabel").textContent = base() ? "Em muốn sửa hay thêm gì?" : "Em muốn làm gì?";
   $("go").textContent = AUTO ? (base() ? "Sửa sản phẩm" : "Tạo sản phẩm") : "Chép lời nhắc cho AI";
   listVersions();
   $("codeBox").value = has ? v.html : "";
   closePanel();
-  $("preview").srcdoc = has ? prepare(expand(numbered(v.html)), true) : "";
+  renderPreview();
   showTab(has ? mode : "view");
   if(has){ const why = diagnose(v.html); if(why) showProblem(why); }
   updateNote();
+}
+
+function renderPreview(){
+  stale = false;
+  $("preview").srcdoc = current() ? prepare(expand(numbered(current().html)), true) : "";
 }
 
 function listVersions(){
@@ -611,16 +839,20 @@ async function updateNote(){
     $("linkNote").textContent = n > MAX_LINK
       ? "Sản phẩm này quá lớn để nộp bằng link. Em hãy tải file và nộp file."
       : "Link dài " + n.toLocaleString("vi-VN") + " ký tự vì chứa cả sản phẩm. Em nhớ dán đủ, không cắt bớt. Sửa bài xong thì chép link mới."
-        + (usedIds(current().html).length ? " Ảnh trong link được thu nhỏ; muốn nộp ảnh nét thì Tải file. Code có ảnh rất dài, nên nộp link hoặc file." : "");
+        + (usedIds(current().html).length ? " Ảnh trong link được thu nhỏ; muốn nộp ảnh nét thì bấm TẢI FILE .TXT." : "");
   }catch(e){ $("linkNote").textContent = "Trình duyệt này chưa tạo được link. Em hãy cập nhật trình duyệt hoặc nộp code HTML."; }
 }
 
 function showTab(name){
+  if(stale && (name === "view" || (mode === "content" && name === "design"))) renderPreview();
   mode = name;
   const has = !!current(), code = name === "code";
-  for(const [id, n] of [["tabView","view"],["tabDesign","design"],["tabCode","code"]]) $(id).setAttribute("aria-pressed", n === name);
-  $("codeBox").hidden = !code || !has; $("preview").hidden = code || !has;
-  $("applyCode").hidden = !code || !has; $("phone").hidden = code;
+  for(const [id, n] of [["tabView","view"],["tabDesign","design"],["tabContent","content"],["tabCode","code"]]) $(id).setAttribute("aria-pressed", n === name);
+  $("codeBox").hidden = !code || !has; $("preview").hidden = code || name === "content" || !has;
+  $("contentBox").hidden = name !== "content" || !has;
+  if(name === "content" && has) buildContent();
+  $("applyCode").hidden = !code || !has; $("phone").hidden = code || name === "content";
+  $("empty").hidden = has;
   $("tip").hidden = name !== "design" || !has;
   $("undo").hidden = !undoList.length || code;
   if(name !== "design") closePanel();
@@ -633,13 +865,22 @@ function closePanel(){ if(!$("panel").hidden || !$("blockPanel").hidden) tell({c
 
 function edit(op, imageId){
   if(!source) return;
-  const v = current(), key = [op.id, op.t, Object.keys(op.css || {})].join();
-  if(key !== lastEdit || !["text","style"].includes(op.t)) undoList.push(v.html);
-  if(undoList.length > 40) undoList.shift();
-  lastEdit = key;
+  const before = current().html;
   if(imageId || op.t === "swap" || op.t === "insert" || op.t.startsWith("para")) op.newId = nextId++;
   applyEdit(source, op, imageId ? nameOf(imageId) : "");
   tell({op, url:imageId ? state.images[imageId].d : ""});
+  record(before, [op.id, op.t, op.n, op.sel, Object.keys(op.css || {})].join(), ["text","style","rule"].includes(op.t));
+}
+/* Sửa thẳng trong code; trang chạy lại khi chuyển sang tab khác */
+function editSource(change, key, typing){
+  const before = current().html;
+  change(); stale = true; record(before, key, typing);
+}
+function record(before, key, typing){
+  const v = current();
+  if(key !== lastEdit || !typing) undoList.push(before);
+  if(undoList.length > 40) undoList.shift();
+  lastEdit = key;
   const html = sourceHtml();
   if(v.design) v.html = html;
   else{
@@ -671,70 +912,187 @@ function putBeside(panel, rect){ // đặt bảng cạnh phần được chọn,
   panel.style.top = clamp(y, s.height - b.height) + "px";
 }
 
+const NAMES = {h1:"Tiêu đề", h2:"Tiêu đề", h3:"Tiêu đề", h4:"Tiêu đề", p:"Đoạn văn", li:"Ý", button:"Nút bấm", a:"Liên kết", figcaption:"Chú thích", option:"Lựa chọn"};
+const KEYS = [[/^(q|question|prompt|cau|cauhoi|cau_?hoi)$/i,"Câu hỏi"],[/^(options?|choices?|answers|luachon|lua_?chon\w*|dap_?an_?list|cac\w*)$/i,"Lựa chọn"],[/^(answer|correct\w*|dap_?an\w*|dung)$/i,"Đáp án đúng"],[/^(expl\w*|giai_?thich)$/i,"Giải thích"],[/^(title|tieu_?de|name|ten\w*)$/i,"Tên, tiêu đề"],[/^(hint|goi_?y)$/i,"Gợi ý"],[/^(desc\w*|content|noi_?dung|text|info|body)$/i,"Nội dung"],[/^(msg|message|thong_?bao\w*|loi\w*)$/i,"Thông báo"],[/^(emoji|icon|hinh|bieu_?tuong)$/i,"Biểu tượng"]];
+const nameKey = (k, v) => { const hit = KEYS.find(x => x[0].test(k)); return hit ? hit[1] : v && PIC.test(v) && !/\p{L}/u.test(v) ? "Biểu tượng" : "Chữ"; };
+let fieldId = 0;
+function fieldBox(label, value, onInput, o = {}){
+  const box = document.createElement("div"), top = document.createElement("div"), l = document.createElement("label"), a = document.createElement(o.number ? "input" : "textarea");
+  box.className = "field"; top.className = "top"; l.textContent = label; l.htmlFor = a.id = "o" + ++fieldId;
+  if(o.number){ a.type = "number"; a.step = "any"; } else a.rows = 1;
+  a.value = value;
+  box.fit = () => { if(!o.number){ a.style.height = "auto"; a.style.height = Math.min(190, a.scrollHeight + 2) + "px"; } };
+  a.oninput = () => { onInput(a.value); box.fit(); };
+  top.append(l); box.append(top, a);
+  if(o.count > 1){ const n = document.createElement("small"); n.textContent = "Chữ này dùng ở " + o.count + " chỗ trong cùng mục, sẽ đổi cùng lúc."; box.append(n); }
+  if(o.remove){ const d = document.createElement("button"); d.textContent = "Xóa đoạn"; d.setAttribute("aria-label", "Xóa " + label); d.onclick = o.remove; top.append(d); }
+  return box;
+}
+function numberLabels(list){ // "Lựa chọn" -> "Lựa chọn 1", "Lựa chọn 2"
+  const total = {}, seen = {};
+  list.forEach(x => total[x.label] = (total[x.label] || 0) + 1);
+  list.forEach(x => { const k = x.label; if(total[k] > 1 && !x.fixed) x.label = k + " " + (seen[k] = (seen[k] || 0) + 1); });
+  return list;
+}
+
+/* Một dòng chữ trên trang -> các ô sửa tương ứng, dù chữ nằm trong HTML hay trong JavaScript */
+function fieldsFor(it, page){
+  const label = NAMES[it.tag] || "Chữ";
+  if(isStatic(it)) return [{label, value:tidy(it.text), still:true, it, set:v => { it.text = keepEdges(it.text, v); edit({t:"text", id:it.id, n:it.n, v:it.text}); }}];
+  return findInCode(it.text, page).map(f => {
+    let now = f.value;
+    return {label:NAMES[it.tag] || nameKey(f.key, f.value), value:f.value, count:f.count, it, set:v => {
+      editSource(() => f.set(v), f.undoKey, true);
+      it.text = now && it.text.includes(now) ? it.text.replace(now, () => v) : flat(it.text) === flat(now) || !now ? it.text + (now ? "" : v) : it.text;
+      now = v; tell({live:it.ref, text:it.text});
+    }};
+  });
+}
+
 function openBlock(b){
   const again = !$("blockPanel").hidden; // vừa thêm hoặc xóa đoạn thì giữ nguyên chỗ
   $("panel").hidden = true; picked = null;
-  const items = b.items.filter(isStatic);
-  const NAMES = {h1:"Tiêu đề", h2:"Tiêu đề", h3:"Tiêu đề", h4:"Tiêu đề", p:"Đoạn văn", li:"Ý", button:"Nút bấm", a:"Liên kết", figcaption:"Chú thích"};
-  const total = {}, seen = {};
-  for(const it of items){ const k = NAMES[it.tag] || "Chữ"; total[k] = (total[k] || 0) + 1; }
-  $("bFields").replaceChildren(...items.map((it, i) => {
-    const kind = NAMES[it.tag] || "Chữ", box = document.createElement("div"), top = document.createElement("div"), label = document.createElement("label"), area = document.createElement("textarea");
-    seen[kind] = (seen[kind] || 0) + 1;
-    box.className = "field"; top.className = "top";
-    label.textContent = kind + (total[kind] > 1 ? " " + seen[kind] : ""); label.htmlFor = area.id = "bai" + i;
-    area.value = tidy(it.text);
-    const fit = () => { area.style.height = "auto"; area.style.height = Math.min(190, area.scrollHeight + 2) + "px"; };
-    area.oninput = () => { edit({t:"text", id:it.id, n:it.n, v:keepEdges(it.text, area.value)}); fit(); };
-    top.append(label);
-    if((it.tag === "p" || it.tag === "li") && items.filter(x => x.id === it.id).length === 1){
-      const del = document.createElement("button");
-      del.textContent = "Xóa đoạn"; del.setAttribute("aria-label", "Xóa " + label.textContent);
-      del.onclick = () => { edit({t:"del", id:it.id}); tell({block:b.id}); };
-      top.append(del);
-    }
-    box.append(top, area); box.fit = fit; return box;
-  }));
-  const last = items.filter(x => x.tag === "p").pop() || items.filter(x => /^h\d$/.test(x.tag)).pop();
-  $("bNone").hidden = items.length > 0;
+  const fields = numberLabels(b.items.flatMap(it => fieldsFor(it, b.page)));
+  $("bFields").replaceChildren(...fields.map(f => fieldBox(f.label, f.value, f.set, {count:f.count,
+    remove:f.still && (f.it.tag === "p" || f.it.tag === "li") && b.items.filter(x => x.id === f.it.id).length === 1 ? () => { edit({t:"del", id:f.it.id}); tell({block:true}); } : null})));
+  const still = b.items.filter(isStatic);
+  const last = still.filter(x => x.tag === "p").pop() || still.filter(x => /^h\d$/.test(x.tag)).pop();
+  $("bNone").hidden = fields.length > 0;
   $("bAdd").hidden = !last;
-  $("bAdd").onclick = () => {
-    if(last.tag === "p") edit({t:"para", id:last.id, v:"Viết nội dung mới ở đây."});
-    else edit({t:"paraNew", id:last.id, v:"Viết nội dung mới ở đây."});
-    tell({block:b.id});
-    addedFocus = true;
-  };
+  $("bAdd").onclick = () => { edit({t:last.tag === "p" ? "para" : "paraNew", id:last.id, v:NEW_TEXT}); addedFocus = true; tell({block:true}); };
   $("blockPanel").hidden = false;
   [...$("bFields").children].forEach(x => x.fit());
   if(!again) putBeside($("blockPanel"), b.rect);
   else{ const h = $("stage").clientHeight, m = $("blockPanel"); m.style.top = Math.max(8, Math.min(m.offsetTop, h - m.offsetHeight - 8)) + "px"; }
   if(addedFocus){
     addedFocus = false;
-    const a = [...$("bFields").querySelectorAll("textarea")].filter(x => x.value === "Viết nội dung mới ở đây.").pop();
+    const a = [...$("bFields").querySelectorAll("textarea")].filter(x => x.value === NEW_TEXT).pop();
     if(a){ a.focus(); a.select(); }
   }
 }
+const NEW_TEXT = "Viết nội dung mới ở đây.";
 let addedFocus = false;
+
+/* ---------- Tab Nội dung: mọi câu chữ của sản phẩm ở một chỗ ---------- */
+function buildContent(){
+  const out = [];
+  const card = (title, boxes, tools = []) => {
+    if(!boxes.length) return;
+    const g = document.createElement("div"); g.className = "group";
+    if(title || tools.length){
+      const top = document.createElement("div"), h = document.createElement("strong"), t = document.createElement("div");
+      top.className = "top"; h.textContent = title; t.className = "tools";
+      tools.forEach(([name, fn]) => { const b = document.createElement("button"); b.className = "btn plain"; b.textContent = name; b.onclick = fn; t.append(b); });
+      top.append(h, t); g.append(top);
+    }
+    g.append(...boxes); out.push(g);
+  };
+  const heading = t => { const h = document.createElement("h2"); h.textContent = t; out.push(h); };
+
+  // 1. Chữ viết sẵn trong HTML, gom theo từng khối
+  const blocks = new Map(), put = (el, f) => {
+    const b = el.closest("header,section,article,footer,li:has(p),[class*='card' i],[class*='banner' i],[class*='hero' i],[class*='item' i]") || source.body;
+    blocks.has(b) ? blocks.get(b).push(f) : blocks.set(b, [f]);
+  };
+  let k = 0;
+  const walker = source.createTreeWalker(source.body, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+  for(let node = walker.nextNode(); node; node = walker.nextNode()){
+    const key = "html" + k++;
+    if(node.nodeType === 1){
+      for(const a of node.attributes){
+        const button = a.name === "value" && node.tagName === "INPUT" && /^(button|submit|reset)$/i.test(node.type);
+        if(!(a.name === "placeholder" || button || (/^data-(?!xuong|tk)/.test(a.name) && humanText(a.value, "", "")))) continue;
+        const name = a.name;
+        put(node, {label:name === "placeholder" ? "Chữ mờ trong ô nhập" : button ? "Nút bấm" : "Nội dung ẩn", value:a.value, set:v => editSource(() => node.setAttribute(name, v), key + name, true)});
+      }
+      continue;
+    }
+    const el = node.parentElement;
+    if(!node.data.trim() || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(el.tagName)) continue;
+    put(el, {label:NAMES[el.tagName.toLowerCase()] || "Chữ", value:tidy(node.data), set:v => editSource(() => {
+      node.data = keepEdges(node.data, v); if(v.includes("\n")) el.style.setProperty("white-space", "pre-line", "important");
+    }, key, true)});
+  }
+  if(blocks.size) heading("Bài viết trên trang");
+  for(const [, list] of blocks) card("", numberLabels(list).map(f => fieldBox(f.label, f.value, f.set)));
+
+  // 2. Chữ, số và ảnh nằm trong JavaScript
+  const first = out.length;
+  codePlaces().forEach((place, pi) => {
+    const info = scan(place), groups = new Map();
+    const add = (g, at, f) => { if(!groups.has(g)) groups.set(g, []); groups.get(g).push({at, ...f}); };
+    const done = new Set();
+    for(const x of info.segs){
+      if(!x.human || done.has(x.i)) continue;
+      const same = info.segs.filter(y => y.human && y.val === x.val && y.group === x.group);
+      same.forEach(y => done.add(y.i));
+      const f = codeField(place, same);
+      add(x.group, x.start, {label:nameKey(x.key, x.val), value:f.value, count:f.count, set:v => editSource(() => f.set(v), "p" + pi + f.undoKey, true)});
+    }
+    for(const x of info.nums) if(x.ok) add(x.group, x.start, {label:x.note || "Số: " + x.key.replace(/_/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase(), fixed:!!x.note, number:true, value:x.val,
+      set:v => { if(/^\d+(\.\d+)?$/.test(v)) editSource(() => { const y = scan(place).nums[x.i]; splice(place, [[y.start, y.end, v]]); }, "so" + pi + x.i, true); }});
+    for(const x of info.pics) add(x.group, x.start, {pic:x});
+    let count = 0;
+    for(const [g, list] of groups){
+      list.sort((a, b) => a.at - b.at);
+      const boxes = numberLabels(list.filter(f => !f.pic)).map(f => fieldBox(f.label, f.value, f.set, f));
+      list.filter(f => f.pic).forEach(({pic}) => {
+        const row = document.createElement("div"), im = document.createElement("img"), b = document.createElement("button");
+        row.className = "top"; im.className = "thumb"; im.alt = ""; im.src = expand(pic.val); b.className = "btn"; b.textContent = "Tải ảnh lên";
+        b.onclick = () => pickImage(id => { editSource(() => { const y = scan(place).pics[pic.i]; splice(place, [[y.start, y.end, nameOf(id)]]); }, "anh"); buildContent(); say("Đã thay ảnh."); });
+        row.append(im, b); boxes.push(row);
+      });
+      const items = g && g.arr ? info.objs.filter(o => o.arr === g.arr) : [];
+      const tools = !items.length ? [] : [["Thêm mục giống thế", () => {
+        editSource(() => { const code = place.get(); splice(place, [[g.end, g.end, ",\n" + code.slice(g.start, g.end)]]); }, "them"); buildContent(); say("Đã thêm một mục ngay bên dưới. Em sửa lại nội dung nhé.");
+      }]];
+      if(items.length > 1) tools.push(["Xóa mục", () => {
+        editSource(() => {
+          const code = place.get(); let a = g.start, b = g.end;
+          const after = code.slice(b).match(/^\s*,/), pre = code.slice(0, a).match(/,\s*$/);
+          if(after) b += after[0].length; else if(pre) a -= pre[0].length;
+          splice(place, [[a, b, ""]]);
+        }, "xoa"); buildContent(); say("Đã xóa mục. Bấm Hoàn tác nếu em đổi ý.");
+      }]);
+      card(items.length ? "Mục " + ++count : "", boxes, tools);
+    }
+  });
+  if(out.length > first){ const h = document.createElement("h2"); h.textContent = "Câu hỏi, lời thoại, thông báo"; out.splice(first, 0, h); }
+  if(!out.length){ const p = document.createElement("p"); p.textContent = "Sản phẩm này chưa có câu chữ nào để sửa."; out.push(p); }
+  $("contentList").replaceChildren(...out);
+  $("contentList").querySelectorAll(".field").forEach(x => x.fit());
+  filterContent();
+}
+function filterContent(){
+  const q = flat($("contentFind").value).toLowerCase();
+  $("contentList").querySelectorAll(".group").forEach(g => g.hidden = !!q && ![...g.querySelectorAll("textarea,input")].some(a => flat(a.value).toLowerCase().includes(q)));
+}
 
 function openPanel(p){
   picked = p; $("blockPanel").hidden = true;
   const image = p.kind === "img" || p.kind === "svg", emoji = p.kind === "emoji", banner = p.areaTag === "header" || /banner|hero/i.test(p.areaName);
-  const real = !p.dyn && isStatic(p);
+  const fields = p.n >= 0 && !(emoji && !p.dyn) ? fieldsFor(p, p.page) : [];
+  const swap = p.dyn && p.kind === "img" ? findPicture(p.src, p.nth, p.page) : null;
+  p.swap = swap;
+  const lost = p.dyn && !fields.length && !swap;
   const show = (id, yes) => $(id).hidden = !yes;
   $("pName").textContent = image ? "Hình ảnh" : emoji ? "Biểu tượng" : p.n >= 0 ? "Chữ" : p.isBody ? "Cả trang" : banner ? "Banner" : "Khung nội dung";
-  show("pDyn", p.dyn || (p.n >= 0 && !real && !emoji));
-  show("pImage", image || emoji || p.dyn);
-  $("pImage").textContent = p.dyn ? "Tải ảnh lên cho AI dùng" : image ? "Tải ảnh lên" : "Thay bằng ảnh";
-  show("pTextBox", real); $("pText").value = real ? tidy(p.text) : "";
-  show("pBg", !p.dyn && !image && !emoji);
+  show("pDyn", lost || (p.dyn && !image && p.kind !== "canvas"));
+  $("pDyn").textContent = p.kind === "canvas" ? "Đây là khung vẽ của trò chơi. Em sửa chữ và biểu tượng ở tab Nội dung, hoặc tải ảnh lên cho AI dùng." : lost ? "Phần này trò chơi tự tính khi chạy, như điểm hay thời gian. Các câu chữ khác em xem ở tab Nội dung." : "Màu và cỡ chữ sẽ áp dụng cho mọi phần cùng loại.";
+  show("pImage", (image || emoji) && (!p.dyn || swap));
+  $("pImage").textContent = image ? "Tải ảnh lên" : "Thay bằng ảnh";
+  $("pFields").replaceChildren(...fields.map(f => fieldBox(fields.length > 1 ? f.label : "Nội dung", f.value, f.set, f)));
+  show("pAsk", p.dyn && !swap && (image || emoji || p.kind === "canvas"));
+  show("pBg", !image && !emoji && (!p.dyn || p.areaTag !== "body"));
   $("pBg").textContent = p.areaTag === "body" ? "Tải ảnh nền trang" : banner ? "Tải ảnh banner" : "Tải ảnh nền khung";
   $("pBg").classList.toggle("main", $("pImage").hidden);
   const area = source.querySelector('[data-xuong="' + p.areaId + '"]');
   show("pBgOff", !$("pBg").hidden && area && /anh-hoc-sinh/.test(area.getAttribute("style") || ""));
-  show("pColors", !p.dyn && !image && !emoji); $("pColor").value = p.color; $("pFill").value = p.fill;
-  show("pSizes", !p.dyn && (image || p.n >= 0));
+  show("pColors", !image && !emoji && p.kind !== "canvas"); $("pColor").value = p.color; $("pFill").value = p.fill;
+  show("pSizes", (image && p.kind !== "svg") || (p.kind === "svg" && !p.dyn) || p.n >= 0);
   show("pInsert", !p.dyn); show("pDel", !p.dyn && !p.isBody); show("pUp", !p.isBody);
   $("panel").hidden = false;
+  [...$("pFields").children].forEach(x => x.fit());
   putBeside($("panel"), p.rect);
 }
 
@@ -746,6 +1104,9 @@ function askAI(id){
 }
 
 function setupDesign(){
+  new ResizeObserver(() => { // khung đổi chiều cao thì kéo bảng vào trong
+    for(const m of [$("panel"), $("blockPanel")]) if(!m.hidden) m.style.top = Math.max(8, Math.min(parseFloat(m.style.top) || 8, $("stage").clientHeight - m.offsetHeight - 8)) + "px";
+  }).observe($("stage"));
   $("file").onchange = async e => {
     const done = onFile; onFile = null;
     if(!e.target.files[0] || !done) return;
@@ -759,8 +1120,8 @@ function setupDesign(){
   $("pUp").onclick = () => tell({up:true});
   $("pImage").onclick = () => {
     const p = picked;
-    if(p.dyn) return pickImage(askAI);
     pickImage(id => {
+      if(p.swap){ editSource(() => p.swap(id), "anh"); closePanel(); renderPreview(); say("Đã thay ảnh."); return; }
       if(p.kind === "img") edit({t:"src", id:p.id}, id);
       else{
         const k = Math.max(p.rect.h, 64);
@@ -779,15 +1140,18 @@ function setupDesign(){
       edit(op, id); tell({select:op.newId}); say("Đã chèn ảnh.");
     });
   };
-  $("pText").oninput = e => edit({t:"text", id:picked.id, n:picked.n, v:keepEdges(picked.text, e.target.value)});
-  $("pColor").oninput = e => edit({t:"style", id:picked.id, css:{color:e.target.value}});
-  $("pFill").oninput = e => edit({t:"style", id:picked.id, css:{background:e.target.value}});
+  const look = css => edit(picked.dyn ? {t:"rule", id:picked.id, sel:picked.sel, css, tk:"k" + Math.random().toString(36).slice(2, 8)} : {t:"style", id:picked.id, css});
+  $("pAsk").onclick = () => pickImage(askAI);
+  $("tabContent").onclick = () => showTab("content");
+  $("contentFind").oninput = filterContent;
+  $("pColor").oninput = e => look({color:e.target.value});
+  $("pFill").oninput = e => look({background:e.target.value});
   const resize = k => {
     const p = picked;
     if(p.kind === "img" || p.kind === "svg"){
       p.rect.w = Math.max(24, p.rect.w * k); p.rect.h = Math.max(24, p.rect.h * k);
-      edit({t:"style", id:p.id, css:{width:Math.round(p.rect.w) + "px", height:Math.round(p.rect.h) + "px", "max-width":"100%"}});
-    }else{ p.font = Math.min(160, Math.max(10, p.font * k)); edit({t:"style", id:p.id, css:{"font-size":Math.round(p.font) + "px"}}); }
+      look({width:Math.round(p.rect.w) + "px", height:Math.round(p.rect.h) + "px", "max-width":"100%"});
+    }else{ p.font = Math.min(160, Math.max(10, p.font * k)); look({"font-size":Math.round(p.font) + "px"}); }
   };
   $("pSmall").onclick = () => resize(.88); $("pBig").onclick = () => resize(1.14);
   $("pDel").onclick = () => { edit({t:"del", id:picked.id}); closePanel(); say("Đã xóa. Bấm Hoàn tác nếu em đổi ý."); };
@@ -826,7 +1190,7 @@ async function generate(request){
     if(!html) throw new Error("AI chưa trả về trang web. Em mô tả rõ hơn rồi thử lại.");
     addVersion(html, request);
     $("prompt").value = ""; state.prompt = ""; save();
-    say("Xong rồi. Bấm Thiết kế để đổi ảnh, chữ và màu theo ý em.");
+    say("Xong rồi. Bấm Thiết kế để đổi ảnh, màu; bấm Nội dung để sửa mọi câu chữ.");
   }catch(e){
     if(signal.aborted) say(signal.reason === "timeout" ? "AI trả lời quá lâu. Em thử lại với mô tả gọn hơn." : "Đã dừng. Mô tả của em vẫn còn.", true);
     else say(e instanceof TypeError || e instanceof SyntaxError ? "Không kết nối được AI. Em kiểm tra mạng rồi thử lại, hoặc báo thầy cô." : e.message, true);
@@ -835,18 +1199,60 @@ async function generate(request){
   }
 }
 
-function useCode(text){
-  const html = extractHtml(text);
+/* File đã tải xuống có ảnh nằm trong code: tách ảnh ra lại để sửa tiếp và tạo link được */
+async function takeOutImages(html){
+  html = html.split(EMPTY_IMG).join("anh-cho-trong.jpg");
+  const found = new Set(html.match(/data:image\/(?:webp|jpeg|png|gif);base64,[A-Za-z0-9+\/=]{1500,}/g) || []);
+  for(const d of found){
+    try{
+      let id = Object.keys(state.images).find(k => state.images[k].d === d);
+      if(!id){
+        const img = await loadImage(d);
+        id = state.nextImage++;
+        state.images[id] = d.length > 400000 ? encode(img, 1280, .8) : {d, w:img.naturalWidth, h:img.naturalHeight};
+      }
+      html = html.split(d).join(nameOf(id));
+    }catch(e){ /* ảnh hỏng thì để nguyên */ }
+  }
+  return html;
+}
+
+async function openFile(file){
+  if(!file) return;
+  if(/\.(docx?|pdf|rtf|odt|zip|rar|png|jpe?g|webp|heic)$/i.test(file.name)) return say("File này không phải .txt hay .html. Em mở Notepad, dán code vào, lưu thành .txt rồi tải lên lại.", true);
+  if(file.size > 25e6) return say("File quá lớn. Em bớt ảnh trong sản phẩm rồi thử lại.", true);
+  const b = new Uint8Array(await file.arrayBuffer());
+  // Notepad có thể lưu theo kiểu UTF-16
+  const kind = b[0] === 0xFF && b[1] === 0xFE ? "utf-16le" : b[0] === 0xFE && b[1] === 0xFF ? "utf-16be" : "utf-8";
+  const text = new TextDecoder(kind).decode(b);
+  if(/^\s*https?:\/\/\S+#sp=\S+\s*$/.test(text)){ // file chỉ chứa link demo
+    try{
+      const data = await unpack(text.trim().split("#sp=")[1]);
+      return useCode(expand(data.h, data.i || {}), data.t || file.name);
+    }catch(e){ return say("Link trong file bị thiếu. Em tải file .txt chứa code nhé.", true); }
+  }
+  return useCode(text, file.name.replace(/\.[^.]+$/, ""));
+}
+
+async function useCode(text, fileTitle){
+  let html = extractHtml(text);
   if(!html){
     say(isReact(text) ? "AI trả về code React nên trang không chạy được. Em nhắn AI: “Viết lại thành một file HTML duy nhất, không dùng React”, rồi dán lại."
       : "Chưa thấy code HTML. Em chép lại toàn bộ câu trả lời của AI nhé.", true);
     return;
   }
+  html = await takeOutImages(html);
   const note = $("prompt").value.trim();
-  addVersion(html, note && !PAGE.test(note) ? note : "Code dán vào");
-  $("paste").value = ""; $("prompt").value = ""; state.prompt = ""; save();
+  if(fileTitle){ // giữ nguyên mô tả đang viết dở
+    state.title = (new DOMParser().parseFromString(html, "text/html").title.trim() || fileTitle).slice(0, 80);
+    $("title").value = state.title;
+    addVersion(html, "File " + fileTitle); $("paste").value = "";
+  }else{
+    addVersion(html, note && !PAGE.test(note) ? note : "Code dán vào");
+    $("paste").value = ""; $("prompt").value = ""; state.prompt = ""; save();
+  }
   if(lastError) say("Code chưa chạy được. Em xem dòng báo dưới khung sản phẩm.", true);
-  else say("Sản phẩm đã hiện. Bấm Thiết kế để đổi ảnh, chữ và màu theo ý em.");
+  else say("Sản phẩm đã hiện. Bấm Thiết kế để đổi ảnh, màu; bấm Nội dung để sửa mọi câu chữ.");
 }
 
 async function start(){
@@ -904,12 +1310,16 @@ function setup(){
     return link;
   });
   $("copyCode").onclick = e => copyButton(e.currentTarget, () => expand(current().html));
-  $("download").onclick = () => {
+  const saveFile = (type, end) => {
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([expand(current().html)], {type:"text/html"}));
-    a.download = (state.title || "san-pham").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() + ".html";
-    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    a.href = URL.createObjectURL(new Blob(["\ufeff", expand(current().html)], {type:type + ";charset=utf-8"}));
+    a.download = ((state.title || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "san-pham") + end;
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   };
+  $("downloadTxt").onclick = () => { saveFile("text/plain", ".txt"); say("Đã tải file .txt về máy. Em tải file này lên Google Form để nộp bài."); };
+  $("download").onclick = () => saveFile("text/html", ".html");
+  $("upload").onclick = () => { $("codeFile").value = ""; $("codeFile").click(); };
+  $("codeFile").onchange = e => openFile(e.target.files[0]).catch(() => say("Không đọc được file này. Em thử lại nhé.", true));
   $("reset").onclick = () => {
     if((state.versions.length || $("prompt").value) && !confirm("Bắt đầu bài mới? Bài đang làm sẽ bị xóa khỏi máy này.")) return;
     state = fresh(); undoList = []; mode = "view"; $("title").value = $("prompt").value = $("paste").value = ""; save(); say(""); render();
