@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Xưởng Sáng Tạo AI — Đối Chiếu Sản Phẩm</title>
+  <style>
+    :root {
+      --primary: #0b57d0;
+      --primary-dark: #0842a0;
+      --bg: #f3f6fa;
+      --card: #ffffff;
+      --border: #d0d7de;
+      --text: #1f2328;
+      --muted: #57606a;
+      --ins-bg: #dafbe1;
+      --ins-text: #116329;
+      --del-bg: #ffebe9;
+      --del-text: #82071e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--text);
+      background: var(--bg);
+    }
+    .topbar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .topbar h1 {
+      margin: 0;
+      font-size: 19px;
+      color: var(--primary);
+    }
+    .student-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .student-bar input,
+    .student-bar select {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: Arial, sans-serif;
+      font-size: 14px;
+      background: #fff;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .panel-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: bold;
+    }
+    .badge {
+      background: #e8f0fe;
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: bold;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: bold;
+      color: var(--muted);
+      margin: 10px 0 5px;
+    }
+    textarea,
+    input[type="text"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      resize: vertical;
+      background: #fff;
+    }
+    textarea:focus,
+    input[type="text"]:focus,
+    select:focus {
+      outline: 2px solid #a8c7fa;
+      border-color: var(--primary);
+    }
+    .stage {
+      border: 2px solid #93c5fd;
+      border-radius: 10px;
+      padding: 14px;
+      background: #f8fbff;
+      transition: background 0.25s ease, border-color 0.25s ease;
+    }
+    .stage.mode-story { background: #fffbeb; border-color: #f59e0b; }
+    .stage.mode-bilingual { background: #f0fdf4; border-color: #16a34a; }
+    .stage.mode-critique { background: #fef2f2; border-color: #dc2626; }
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .pill {
+      background: #f6f8fa;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: bold;
+    }
+    .diff-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      padding: 12px;
+      min-height: 82px;
+      font-size: 14px;
+      line-height: 1.75;
+    }
+    .ins {
+      background: var(--ins-bg);
+      color: var(--ins-text);
+      padding: 1px 4px;
+      border-radius: 4px;
+      font-weight: bold;
+    }
+    .del {
+      background: var(--del-bg);
+      color: var(--del-text);
+      text-decoration: line-through;
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .preset-btn {
+      border: 1px solid #c4c7c5;
+      background: #f0f4f9;
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .preset-btn:hover { background: #e2e9f2; }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 13px;
+      font-family: Arial, sans-serif;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-success { background: #1a7f37; color: #fff; }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .btn-outline:hover { background: #f6f8fa; }
+    .history-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .history-chip {
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #f6f8fa;
+      cursor: pointer;
+    }
+    .status {
+      margin-top: 10px;
+      font-size: 13px;
+      font-weight: bold;
+      color: var(--primary);
+    }
+    .note {
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <h1>Xưởng Sáng Tạo AI (Hiển thị Trái — Prompt Phải)</h1>
+    <div class="student-bar">
+      <input id="lop" type="text" placeholder="Lớp (VD: 6TN2)" style="width:115px;" oninput="onStudentMetaChange()" />
+      <input id="hoten" type="text" placeholder="Họ và tên học sinh" style="width:185px;" oninput="onStudentMetaChange()" />
+      <select id="topicSelect" onchange="loadTopic()">
+        <option value="cell">Tế bào (KHTN 6 / Sinh 10)</option>
+        <option value="pascal">Áp suất & Thủy lực (KHTN 8)</option>
+        <option value="valence">Hóa trị nguyên tố (KHTN 7)</option>
+      </select>
+      <button class="btn btn-outline" onclick="newStudentSession()">+ Hồ sơ mới</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- BÊN TRÁI: TRANG HIỂN THỊ SẢN PHẨM & ĐỐI CHIẾU -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Trang Hiển Thị & Đối Chiếu Sản Phẩm</h2>
+        <span class="badge" id="modeBadge">Bản gốc</span>
+      </div>
+
+      <label>Tên sản phẩm của con</label>
+      <input id="productTitle" type="text" value="Bản tin khoa học sáng tạo" oninput="saveCurrentState()" />
+
+      <label>Bản nháp gốc (mốc so sánh — có thể tự sửa đề)</label>
+      <textarea id="baseContent" rows="3" oninput="saveCurrentState(); updateComparison();"></textarea>
+
+      <label>Sản phẩm đang hiển thị (tự cập nhật khi chạy Prompt; con sửa trực tiếp tại đây để tạo dấu ấn riêng)</label>
+      <div id="stage" class="stage">
+        <textarea id="liveOutput" rows="7" oninput="saveCurrentState(); updateComparison();"></textarea>
+      </div>
+
+      <div class="stats">
+        <div class="pill" id="changeStat">Mức độ thay đổi: 0%</div>
+        <div class="pill" id="kwStat">Từ khóa đạt: 0/0</div>
+        <div class="pill" id="evalStat">Đánh giá: Chờ thử</div>
+      </div>
+
+      <label>Đối chiếu với bản gốc (Xanh: thêm mới | Đỏ: đã lược bỏ)</label>
+      <div id="diffBox" class="diff-box">Chưa có dữ liệu đối chiếu.</div>
+
+      <div class="btn-row">
+        <button class="btn btn-success" onclick="exportReport()">Sao chép báo cáo nộp</button>
+        <button class="btn btn-outline" onclick="downloadProduct()">Tải file .txt</button>
+        <button class="btn btn-outline" onclick="submitToSheet()">Gửi bảng lớp</button>
+      </div>
+      <div id="status" class="status"></div>
+    </section>
+
+    <!-- BÊN PHẢI: BẢNG PROMPT & ĐIỀU KHIỂN -->
+    <aside class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Bảng Câu Lệnh (Prompt)</h2>
+        <span class="badge">Khu vực thử nghiệm</span>
+      </div>
+
+      <label>Từ khóa khoa học cần giữ (cách nhau bởi dấu phẩy)</label>
+      <input id="keywordsInput" type="text" oninput="saveCurrentState(); updateComparison();" />
+
+      <label>Mẫu Prompt nhanh</label>
+      <div class="presets">
+        <button class="preset-btn" onclick="usePreset('story')">Kể chuyện / Nhập vai</button>
+        <button class="preset-btn" onclick="usePreset('bilingual')">Song ngữ Anh – Việt</button>
+        <button class="preset-btn" onclick="usePreset('critique')">Săn lỗi khoa học</button>
+      </div>
+
+      <label>Câu lệnh (Prompt) của con</label>
+      <textarea id="promptInput" rows="5" placeholder="Nhập bối cảnh, vai trò và yêu cầu chỉnh sửa..." oninput="saveCurrentState()"></textarea>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="runPromptTransform()">Áp dụng Prompt sang bên trái</button>
+        <button class="btn btn-outline" onclick="copyFullPrompt()">Copy Prompt gửi AI ngoài</button>
+      </div>
+
+      <label>Hoặc dán phản hồi từ AI bên ngoài để đối chiếu</label>
+      <textarea id="externalAiInput" rows="3" placeholder="Dán câu trả lời của AI vào đây..."></textarea>
+      <div class="btn-row">
+        <button class="btn btn-outline" onclick="applyExternalAi()">Đưa phản hồi AI vào khung trái</button>
+      </div>
+
+      <label>Lịch sử các lần thử của hồ sơ này</label>
+      <div id="historyList" class="history-list"></div>
+
+      <p class="note">
+        Mẹo: Đổi <strong>Lớp</strong> hoặc <strong>Họ tên</strong> để tách hồ sơ riêng trên cùng một máy. Khi tải lên GitHub Pages, dữ liệu lưu cục bộ theo từng trình duyệt.
+      </p>
+    </aside>
+  </main>
+
+  <script>
+    // Tùy chọn: dán URL Web App Google Apps Script để nhận 1 dòng nộp bài mỗi học sinh
+    const APPS_SCRIPT_URL = "";
+
+    const TOPICS = {
+      cell: {
+        base: "Tế bào là đơn vị cấu trúc và chức năng của mọi cơ thể sống. Màng sinh chất kiểm soát các chất ra vào tế bào. Ti thể thực hiện hô hấp tế bào để tạo năng lượng.",
+        keywords: "tế bào, màng sinh chất, ti thể, cell, energy",
+        presets: {
+          story: {
+            mode: "story",
+            label: "Nhập vai kể chuyện",
+            prompt: "Đóng vai Màng sinh chất và Ti thể trao đổi ngắn gọn về việc giữ cân bằng và tạo năng lượng cho tế bào.",
+            output: "Màng sinh chất đóng vai trò người kiểm soát cổng, còn Ti thể vận hành nhà máy năng lượng (energy) giúp tế bào (cell) duy trì mọi hoạt động sống."
+          },
+          bilingual: {
+            mode: "bilingual",
+            label: "Song ngữ Anh – Việt",
+            prompt: "Viết lại ngắn gọn theo phong cách song ngữ Anh - Việt, giữ đúng thuật ngữ sinh học.",
+            output: "Mọi sinh vật đều gồm tế bào (cell). Màng sinh chất (cell membrane) điều tiết trao đổi chất, ti thể (mitochondria) tạo năng lượng (energy)."
+          },
+          critique: {
+            mode: "critique",
+            label: "Săn lỗi khoa học",
+            prompt: "Gài 1 lỗi sai vào bản gốc để học sinh tự phát hiện và sửa lại.",
+            output: "Tế bào là đơn vị sống. Màng sinh chất cho mọi chất đi qua tự do không chọn lọc, còn ti thể quang hợp tạo năng lượng. [Hãy sửa lỗi sai ở khung trái!]"
+          }
+        }
+      },
+      pascal: {
+        base: "Áp suất tác dụng lên chất lỏng trong bình kín được truyền đi nguyên vẹn theo mọi hướng. Nguyên lí này ứng dụng trong máy nâng thủy lực.",
+        keywords: "áp suất, chất lỏng, nguyên vẹn, pascal, thủy lực",
+        presets: {
+          story: {
+            mode: "story",
+            label: "Mô hình thủy lực",
+            prompt: "Giải thích nguyên lí Pascal cho mô hình xe nâng dùng ống tiêm 5 ml và 20 ml.",
+            output: "Khi ấn pít-tông ống tiêm nhỏ, áp suất trong chất lỏng truyền đi nguyên vẹn theo mọi hướng, giúp hệ thống thủy lực nâng vật nặng êm hơn."
+          },
+          bilingual: {
+            mode: "bilingual",
+            label: "Song ngữ Anh – Việt",
+            prompt: "Chuyển sang thẻ ghi nhớ song ngữ về nguyên lí Pascal.",
+            output: "Nguyên lí Pascal (Pascal's principle): áp suất (pressure) trên chất lỏng (liquid) kín truyền nguyên vẹn sang hệ thủy lực (hydraulic lift)."
+          },
+          critique: {
+            mode: "critique",
+            label: "Săn lỗi khoa học",
+            prompt: "Tạo câu sai về hướng truyền áp suất để học sinh chỉnh.",
+            output: "Chất lỏng trong bình kín chỉ truyền áp suất xuống đáy và giảm dần ở thành bình. [Hãy sửa lại theo định luật Pascal!]"
+          }
+        }
+      },
+      valence: {
+        base: "Hóa trị biểu thị khả năng liên kết của nguyên tử nguyên tố này với nguyên tử nguyên tố khác. Theo quy tắc hóa trị, tích chỉ số và hóa trị hai vế bằng nhau.",
+        keywords: "hóa trị, liên kết, nguyên tử, quy tắc hóa trị",
+        presets: {
+          story: {
+            mode: "story",
+            label: "Ví dụ liên kết",
+            prompt: "Giải thích hóa trị bằng hình ảnh liên kết giữa các nguyên tử.",
+            output: "Mỗi nguyên tử có mức khả năng liên kết riêng gọi là hóa trị; lập công thức đúng cần áp dụng quy tắc hóa trị cân bằng hai vế."
+          },
+          bilingual: {
+            mode: "bilingual",
+            label: "Song ngữ Anh – Việt",
+            prompt: "Viết lại kèm thuật ngữ tiếng Anh cơ bản.",
+            output: "Hóa trị (valence) thể hiện khả năng liên kết của nguyên tử (atom), giúp xác định công thức hóa học theo quy tắc hóa trị."
+          },
+          critique: {
+            mode: "critique",
+            label: "Săn lỗi khoa học",
+            prompt: "Tạo nhận định sai về quy tắc hóa trị để học sinh kiểm chứng.",
+            output: "Trong hợp chất hai nguyên tố, hóa trị luôn bằng chỉ số của chính nguyên tố đó. [Hãy sửa lại quy tắc hóa trị!]"
+          }
+        }
+      }
+    };
+
+    let historyItems = [];
+
+    function slug(v) {
+      return (v || "mac_dinh").trim().toLowerCase().replace(/[^a-z0-9à-ỹ_-]+/gi, "_");
+    }
+
+    function getStorageKey() {
+      const topic = document.getElementById("topicSelect").value;
+      const lop = slug(document.getElementById("lop").value);
+      const hoten = slug(document.getElementById("hoten").value);
+      return `nbk_prompt_lab_v1_${topic}_${lop}_${hoten}`;
+    }
+
+    function loadTopic() {
+      const key = document.getElementById("topicSelect").value;
+      const t = TOPICS[key];
+      document.getElementById("baseContent").value = t.base;
+      document.getElementById("liveOutput").value = t.base;
+      document.getElementById("keywordsInput").value = t.keywords;
+      document.getElementById("promptInput").value = "";
+      document.getElementById("externalAiInput").value = "";
+      setStageMode("standard", "Bản gốc");
+      historyItems = [];
+      loadStudentStateIfExists();
+      renderHistory();
+      updateComparison();
+    }
+
+    function onStudentMetaChange() {
+      loadStudentStateIfExists();
+      renderHistory();
+      saveCurrentState();
+    }
+
+    function newStudentSession() {
+      document.getElementById("hoten").value = "";
+      document.getElementById("productTitle").value = "Bản tin khoa học sáng tạo";
+      historyItems = [];
+      loadTopic();
+      setStatus("Đã mở hồ sơ trống cho học sinh mới.");
+    }
+
+    function loadStudentStateIfExists() {
+      const raw = localStorage.getItem(getStorageKey());
+      if (!raw) return;
+      try {
+        const s = JSON.parse(raw);
+        if (s.productTitle) document.getElementById("productTitle").value = s.productTitle;
+        if (typeof s.base === "string") document.getElementById("baseContent").value = s.base;
+        if (typeof s.output === "string") document.getElementById("liveOutput").value = s.output;
+        if (typeof s.prompt === "string") document.getElementById("promptInput").value = s.prompt;
+        if (typeof s.keywords === "string") document.getElementById("keywordsInput").value = s.keywords;
+        setStageMode(s.mode || "standard", s.modeLabel || "Đã khôi phục");
+        historyItems = Array.isArray(s.history) ? s.history : [];
+      } catch (_) {}
+    }
+
+    function saveCurrentState() {
+      const state = {
+        lop: document.getElementById("lop").value,
+        hoten: document.getElementById("hoten").value,
+        productTitle: document.getElementById("productTitle").value,
+        base: document.getElementById("baseContent").value,
+        output: document.getElementById("liveOutput").value,
+        prompt: document.getElementById("promptInput").value,
+        keywords: document.getElementById("keywordsInput").value,
+        mode: document.getElementById("stage").dataset.mode || "standard",
+        modeLabel: document.getElementById("modeBadge").textContent,
+        history: historyItems.slice(-8),
+        updatedAt: new Date().toISOString()
+      };
+      localStorage.setItem(getStorageKey(), JSON.stringify(state));
+    }
+
+    function setStageMode(mode, label) {
+      const stage = document.getElementById("stage");
+      stage.className = "stage";
+      if (mode === "story") stage.classList.add("mode-story");
+      if (mode === "bilingual") stage.classList.add("mode-bilingual");
+      if (mode === "critique") stage.classList.add("mode-critique");
+      stage.dataset.mode = mode;
+      document.getElementById("modeBadge").textContent = label;
+    }
+
+    function usePreset(type) {
+      const topic = TOPICS[document.getElementById("topicSelect").value];
+      const p = topic.presets[type];
+      document.getElementById("promptInput").value = p.prompt;
+      document.getElementById("liveOutput").value = p.output;
+      setStageMode(p.mode, p.label);
+      pushHistory(p.label, p.output);
+      saveCurrentState();
+      updateComparison();
+    }
+
+    function runPromptTransform() {
+      const prompt = document.getElementById("promptInput").value.trim();
+      const base = document.getElementById("baseContent").value.trim();
+      if (!prompt) {
+        setStatus("Hãy nhập câu lệnh (Prompt) ở cột bên phải trước.");
+        return;
+      }
+      const lower = prompt.toLowerCase();
+      let mode = "story";
+      let label = "Biến đổi theo Prompt";
+      let nextText = `${base}\n\n[Góc nhìn theo lệnh: ${prompt}]`;
+
+      if (lower.includes("song ngữ") || lower.includes("tiếng anh") || lower.includes("english")) {
+        mode = "bilingual";
+        label = "Song ngữ Anh – Việt";
+        nextText = `${base}\n\n[Bản song ngữ — bổ sung thuật ngữ theo lệnh: ${prompt}]`;
+      } else if (lower.includes("lỗi") || lower.includes("sai") || lower.includes("phản biện")) {
+        mode = "critique";
+        label = "Phản biện / Kiểm chứng";
+        nextText = `${base}\n\n[Câu hỏi kiểm chứng: Hãy chỉ ra chi tiết cần đối chiếu lại theo lệnh "${prompt}"]`;
+      }
+
+      document.getElementById("liveOutput").value = nextText;
+      setStageMode(mode, label);
+      pushHistory(label, nextText);
+      saveCurrentState();
+      updateComparison();
+      setStatus("Đã cập nhật sản phẩm ở khung bên trái.");
+    }
+
+    function applyExternalAi() {
+      const ext = document.getElementById("externalAiInput").value.trim();
+      if (!ext) {
+        setStatus("Hãy dán phản hồi từ AI vào ô phía trên.");
+        return;
+      }
+      document.getElementById("liveOutput").value = ext;
+      setStageMode("story", "Từ AI ngoài");
+      pushHistory("AI ngoài", ext);
+      saveCurrentState();
+      updateComparison();
+      setStatus("Đã đưa phản hồi AI sang bên trái để con tự biên tập.");
+    }
+
+    function pushHistory(label, text) {
+      historyItems.push({
+        time: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }),
+        label,
+        text
+      });
+      historyItems = historyItems.slice(-8);
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const box = document.getElementById("historyList");
+      box.innerHTML = "";
+      historyItems.forEach((item, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "history-chip";
+        btn.textContent = `#${idx + 1} ${item.time} · ${item.label}`;
+        btn.onclick = () => {
+          document.getElementById("liveOutput").value = item.text;
+          saveCurrentState();
+          updateComparison();
+        };
+        box.appendChild(btn);
+      });
+    }
+
+    function tokenize(s) {
+      return (s || "").trim().split(/\s+/).filter(Boolean);
+    }
+
+    function updateComparison() {
+      const base = document.getElementById("baseContent").value;
+      const out = document.getElementById("liveOutput").value;
+      const kws = document.getElementById("keywordsInput").value
+        .split(",")
+        .map(k => k.trim().toLowerCase())
+        .filter(Boolean);
+
+      const wBase = tokenize(base);
+      const wOut = tokenize(out);
+      const setBase = new Set(wBase.map(w => w.toLowerCase()));
+      const setOut = new Set(wOut.map(w => w.toLowerCase()));
+
+      const diffHtml = wOut.map(w =>
+        setBase.has(w.toLowerCase()) ? escapeHtml(w) : `<span class="ins">${escapeHtml(w)}</span>`
+      ).join(" ");
+
+      const deleted = wBase
+        .filter(w => !setOut.has(w.toLowerCase()))
+        .map(w => `<span class="del">${escapeHtml(w)}</span>`);
+
+      const overlap = wOut.filter(w => setBase.has(w.toLowerCase())).length;
+      const denom = Math.max(wBase.length, wOut.length, 1);
+      const pct = Math.min(100, Math.max(0, Math.round((1 - overlap / denom) * 100)));
+      const hit = kws.filter(k => out.toLowerCase().includes(k));
+
+      document.getElementById("changeStat").textContent = `Mức độ thay đổi: ${pct}%`;
+      document.getElementById("kwStat").textContent = `Từ khóa đạt: ${hit.length}/${kws.length}`;
+      document.getElementById("evalStat").textContent =
+        pct >= 25 && hit.length >= Math.min(2, kws.length) ? "Đánh giá: Có dấu ấn rõ" : "Đánh giá: Nên sửa thêm";
+
+      document.getElementById("diffBox").innerHTML =
+        (diffHtml || "Trống") + (deleted.length ? `<br><small><b>Đã bỏ:</b> ${deleted.join(" ")}</small>` : "");
+    }
+
+    function escapeHtml(s) {
+      return s.replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    function copyFullPrompt() {
+      const base = document.getElementById("baseContent").value.trim();
+      const prompt = document.getElementById("promptInput").value.trim();
+      const text = `Bản gốc:\n${base}\n\nYêu cầu sáng tạo:\n${prompt || "Hãy gợi ý cách trình bày dễ hiểu, giữ đúng kiến thức khoa học."}`;
+      navigator.clipboard.writeText(text);
+      setStatus("Đã sao chép Prompt để dán vào công cụ AI bên ngoài.");
+    }
+
+    function buildReportText() {
+      return [
+        `Sản phẩm: ${document.getElementById("productTitle").value}`,
+        `Học sinh: ${document.getElementById("hoten").value || "(chưa nhập)"} | Lớp: ${document.getElementById("lop").value || "(chưa nhập)"}`,
+        `${document.getElementById("changeStat").textContent} | ${document.getElementById("kwStat").textContent}`,
+        `Prompt: ${document.getElementById("promptInput").value}`,
+        `Bản gốc: ${document.getElementById("baseContent").value}`,
+        `Sản phẩm cuối: ${document.getElementById("liveOutput").value}`
+      ].join("\n");
+    }
+
+    async function exportReport() {
+      await navigator.clipboard.writeText(buildReportText());
+      setStatus("Đã sao chép báo cáo nộp bài.");
+    }
+
+    function downloadProduct() {
+      const name = slug(document.getElementById("hoten").value || "san_pham");
+      const blob = new Blob([buildReportText()], { type: "text/plain;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `${name}_sang_tao_ai.txt`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      setStatus("Đã tải tệp sản phẩm .txt.");
+    }
+
+    async function submitToSheet() {
+      const lop = document.getElementById("lop").value.trim();
+      const hoten = document.getElementById("hoten").value.trim();
+      if (!lop || !hoten) {
+        setStatus("Nhập Lớp và Họ tên trước khi gửi bảng lớp.");
+        return;
+      }
+      if (!APPS_SCRIPT_URL) {
+        setStatus("Chưa gắn APPS_SCRIPT_URL (bài vẫn đã lưu cục bộ trên máy).");
+        return;
+      }
+      await fetch(APPS_SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        body: JSON.stringify({
+          timestamp: new Date().toISOString(),
+          lop,
+          hoten,
+          productTitle: document.getElementById("productTitle").value,
+          prompt: document.getElementById("promptInput").value,
+          base: document.getElementById("baseContent").value,
+          output: document.getElementById("liveOutput").value,
+          stats: document.getElementById("changeStat").textContent
+        })
+      });
+      setStatus("Đã gửi 1 dòng kết quả lên bảng lớp.");
+    }
+
+    function setStatus(msg) {
+      document.getElementById("status").textContent = msg;
+    }
+
+    loadTopic();
+  </script>
+</body>
+</html>
