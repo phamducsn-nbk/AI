@@ -80,13 +80,18 @@ select{min-height:42px;border:1px solid var(--line);border-radius:8px;background
 #linkNote{font-size:13px;color:var(--muted);margin-top:6px}
 
 #tip{font-size:14px}
-#panel{position:absolute;z-index:3;width:292px;max-width:calc(100% - 16px);max-height:calc(100% - 16px);overflow:auto;background:#fff;border:1px solid var(--violet);border-radius:10px;box-shadow:0 8px 26px #241a4d38;padding:12px;display:grid;gap:10px}
-#panel .top{display:flex;align-items:center;justify-content:space-between}
-#panel .close{border:0;background:none;min-width:36px;min-height:36px;font-size:20px;line-height:1}
-#panel textarea{width:100%;height:64px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;resize:vertical}
-#panel .pair{display:flex;gap:8px;flex-wrap:wrap}
-#panel .pair>*{flex:1}
-#panel .btn{min-height:38px;padding:6px 10px;font-size:14px}
+.float{position:absolute;z-index:3;width:292px;max-width:calc(100% - 16px);max-height:calc(100% - 16px);overflow:auto;background:#fff;border:1px solid var(--violet);border-radius:10px;box-shadow:0 8px 26px #241a4d38;padding:12px;display:grid;gap:10px}
+.float .top{display:flex;align-items:center;justify-content:space-between}
+.float .close{border:0;background:none;min-width:36px;min-height:36px;font-size:20px;line-height:1}
+.float textarea{width:100%;height:64px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;resize:vertical}
+.float .pair{display:flex;gap:8px;flex-wrap:wrap}
+.float .pair>*{flex:1}
+.float .btn{min-height:38px;padding:6px 10px;font-size:14px}
+#blockPanel{width:350px}
+.field .top{margin-bottom:4px}
+.field label{margin:0;font-size:14px}
+.field .top button{border:0;background:none;color:var(--red);font-size:13px;min-height:30px;padding:0 4px}
+.field textarea{min-height:42px;line-height:1.45}
 .color{display:flex;align-items:center;gap:8px;margin:0;font-size:14px}
 .color input{width:40px;height:34px;padding:2px;border:1px solid var(--line);border-radius:7px;background:#fff}
 /* Trang vở ô li */
@@ -128,7 +133,7 @@ input[type=text]{width:100%;min-height:42px;border:1px solid var(--line);border-
   .product{padding:14px}
   .stage{flex:none;height:72vh}
   #phone{display:none}
-  #panel{position:fixed;left:8px!important;right:8px;top:auto!important;bottom:8px;width:auto;max-height:60vh}
+  .float,#blockPanel{position:fixed;left:8px!important;right:8px;top:auto!important;bottom:8px;width:auto;max-height:60vh}
 }
 @media(prefers-reduced-motion:reduce){.pen::after{animation:none;width:100%}}
 </style>
@@ -150,7 +155,7 @@ input[type=text]{width:100%;min-height:42px;border:1px solid var(--line);border-
       <button class="btn" id="phone" aria-pressed="false">Xem cỡ điện thoại</button>
     </div>
 
-    <p id="tip" hidden>Bấm vào ảnh, banner hoặc chữ để thay đổi. Muốn dùng nút và chơi thử thì chọn Dùng thử.</p>
+    <p id="tip" hidden>Bấm “Sửa nội dung” cạnh bài viết để sửa chữ, bấm vào ảnh hoặc banner để thay ảnh. Muốn chơi thử thì chọn Dùng thử.</p>
     <div class="stage" id="stage">
       <div class="empty" id="empty">
         <h2>Sản phẩm của em sẽ hiện ở đây</h2>
@@ -159,7 +164,14 @@ input[type=text]{width:100%;min-height:42px;border:1px solid var(--line);border-
       </div>
       <iframe id="preview" title="Xem trước sản phẩm" sandbox="allow-scripts allow-forms allow-modals" hidden></iframe>
       <textarea id="codeBox" aria-label="Code HTML" spellcheck="false" hidden></textarea>
-      <div id="panel" role="group" aria-label="Chỉnh phần đang chọn" hidden>
+      <div id="blockPanel" class="float" role="group" aria-label="Sửa nội dung bài viết" hidden>
+        <div class="top"><strong>Sửa nội dung</strong><button class="close" id="bClose" aria-label="Đóng">×</button></div>
+        <p class="hint" id="bNone">Chữ ở đây do code tạo ra khi chạy. Em viết yêu cầu vào ô mô tả để AI sửa giúp.</p>
+        <div id="bFields" style="display:grid;gap:12px"></div>
+        <button class="btn" id="bAdd">Thêm đoạn văn</button>
+        <button class="btn main" id="bDone">Xong</button>
+      </div>
+      <div id="panel" class="float" role="group" aria-label="Chỉnh phần đang chọn" hidden>
         <div class="top"><strong id="pName"></strong><button class="close" id="pClose" aria-label="Đóng">×</button></div>
         <p class="hint" id="pDyn">Phần này do code tạo ra khi chạy. Em tải ảnh lên hoặc viết yêu cầu để AI thay giúp.</p>
         <button class="btn main" id="pImage"></button>
@@ -370,7 +382,8 @@ function applyEdit(doc, op, url){
       set("background-size", "cover"); set("background-position", "center"); set("background-repeat", "no-repeat");
     }
     else if(op.t === "style"){ for(const k in op.css) set(k, op.css[k]); }
-    else if(op.t === "text"){ const n = el.childNodes[op.n]; if(n && n.nodeType === 3) n.data = op.v; }
+    else if(op.t === "text"){ const n = el.childNodes[op.n]; if(n && n.nodeType === 3){ n.data = op.v; if(op.v.includes("\n")) set("white-space", "pre-line"); } }
+    else if(op.t === "para" || op.t === "paraNew"){ const p = op.t === "para" ? el.cloneNode(false) : doc.createElement("p"); p.removeAttribute("id"); p.removeAttribute("data-xuong-chon"); p.setAttribute("data-xuong", op.newId); p.textContent = op.v; el.after(p); }
     else if(op.t === "del") el.remove();
   });
 }
@@ -401,11 +414,57 @@ function frameEditor(applyEdit){
       light:rgb[0] * .3 + rgb[1] * .59 + rgb[2] * .11 > 140, isBody:el === document.body
     }}, "*");
   }
+  /* Nút "Sửa nội dung" đặt cạnh từng bài viết */
+  const BLOCK = AREA + ',main>div,li,[class*="post" i],[class*="item" i],[class*="slide" i],[class*="box" i]';
+  const host = document.createElement("div"), shade = host.attachShadow({mode:"open"}), tags = new Map();
+  host.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:2147483647";
+  shade.innerHTML = "<style>button{position:absolute;pointer-events:auto;font:600 13px/1 system-ui,sans-serif;height:32px;padding:0 11px;border:1px solid #fff;border-radius:7px;background:#5130a8;color:#fff;cursor:pointer;white-space:nowrap}button:hover,button:focus-visible{background:#3d2285}</style>";
+  const top = el => { let t = el; while(t !== document.body && t.parentElement !== document.body) t = t.parentElement; return t !== el && /^(DIV|MAIN|FORM|ASIDE|NAV)$/.test(t.tagName) ? t : document.body; };
+  function blocks(){
+    const map = new Map();
+    for(const el of document.querySelectorAll("[data-xuong]")){
+      if(el.closest("svg") || /^(SCRIPT|STYLE|NOSCRIPT|OPTION|TEXTAREA|TEMPLATE)$/.test(el.tagName)) continue;
+      const own = [];
+      el.childNodes.forEach((x, n) => { if(x.nodeType === 3 && x.data.trim()) own.push({node:x, id:+el.dataset.xuong, n, text:x.data, tag:el.tagName.toLowerCase()}); });
+      if(!own.length || !el.getClientRects().length) continue;
+      let b = el.closest(BLOCK) || top(el);
+      if(b.tagName === "LI" && !b.querySelector("h1,h2,h3,h4,p")) b = b.parentElement.closest(BLOCK) || top(b); // danh sách ngắn thuộc về cả bài
+      if(!b.dataset.xuong) continue;
+      map.has(b) ? map.get(b).push(...own) : map.set(b, own);
+    }
+    const before = (a, b) => a.node.compareDocumentPosition(b.node) & 4 ? -1 : 1; // đúng thứ tự đọc
+    for(const [b, list] of map) { list.sort(before); const out = list.map(({node, ...x}) => x); out.first = list[0].node; map.set(b, out); }
+    return map;
+  }
+  function place(){
+    const map = on ? blocks() : new Map(), put = [];
+    for(const [b, t] of tags) if(!map.has(b)){ t.remove(); tags.delete(b); }
+    for(const [b, list] of map){
+      let t = tags.get(b);
+      if(!t){ t = document.createElement("button"); t.textContent = "Sửa nội dung"; t.block = b; shade.append(t); tags.set(b, t); }
+      const q = b.getBoundingClientRect(), w = t.offsetWidth || 110;
+      let x = Math.max(4, Math.min(q.right, innerWidth) - w - 8), y;
+      const line = document.createRange(); line.selectNodeContents(list.first);
+      const l = line.getBoundingClientRect();
+      y = l.right + 8 > x ? l.top - 36 : l.top + (Math.min(l.height, 40) - 32) / 2; // ngang dòng đầu, chật thì lên trên
+      if(y < 4 && l.top >= 0) y = 4;
+      while(put.some(p => Math.abs(p[0] - x) < w && Math.abs(p[1] - y) < 34)) y += 36;
+      put.push([x, y]); t.style.left = x + "px"; t.style.top = y + "px";
+    }
+  }
+  function openBlock(b){
+    const q = b.getBoundingClientRect(); mark(b);
+    parent.postMessage({xuongBai:{id:+b.dataset.xuong, rect:{x:q.x, y:Math.max(0, q.y), w:q.width, h:q.height}, items:[...(blocks().get(b) || [])]}}, "*");
+  }
+  addEventListener("scroll", () => on && place(), true); addEventListener("resize", () => on && place());
+  setInterval(() => on && place(), 400);
   const stop = e => { if(on){ e.stopImmediatePropagation(); if(e.type !== "touchstart" && e.type !== "touchend" && e.cancelable) e.preventDefault(); } };
   for(const t of ["pointerdown","pointerup","mousedown","mouseup","touchstart","touchend","dblclick","submit"]) addEventListener(t, stop, {capture:true, passive:false});
   addEventListener("click", e => {
     if(!on) return;
     stop(e);
+    const tag = e.composedPath().find(x => x.block);
+    if(tag) return openBlock(tag.block);
     const stack = document.elementsFromPoint(e.clientX, e.clientY);
     let el = stack[0] || e.target;
     // ảnh nằm dưới một lớp phủ trong suốt vẫn chọn được
@@ -418,10 +477,12 @@ function frameEditor(applyEdit){
     if("design" in d){
       on = d.design; if(!on) mark(null);
       document.head.append(css); document.documentElement.classList.toggle("xuong-tk", on);
+      document.documentElement.append(host); place();
     }
     if(d.op) applyEdit(document, d.op, d.url);
     if(d.select) choose(document.querySelector('[data-xuong="' + d.select + '"]'));
     if(d.up && chosen) choose(chosen.parentElement, true);
+    if(d.block){ const b = document.querySelector('[data-xuong="' + d.block + '"]'); if(b) openBlock(b); }
     if(d.clear) mark(null);
   });
 }
@@ -515,7 +576,7 @@ function addVersion(html, note){
     $("title").value = state.title;
   }
   undoList = []; lastEdit = "";
-  mode = /<img\b/i.test(html) ? "design" : "view";
+  mode = /<img\b|<article\b/i.test(html) || (html.match(/<p[\s>]/gi) || []).length > 2 ? "design" : "view";
   save(); render();
   if(matchMedia("(max-width:900px)").matches) $("stage").scrollIntoView({block:"start"});
 }
@@ -568,7 +629,7 @@ function showTab(name){
 
 /* ---------- Thiết kế trực tiếp ---------- */
 const tell = m => { const w = $("preview").contentWindow; if(w) w.postMessage(m, "*"); };
-function closePanel(){ if(!$("panel").hidden) tell({clear:true}); $("panel").hidden = true; picked = null; }
+function closePanel(){ if(!$("panel").hidden || !$("blockPanel").hidden) tell({clear:true}); $("panel").hidden = $("blockPanel").hidden = true; picked = null; }
 
 function edit(op, imageId){
   if(!source) return;
@@ -576,7 +637,7 @@ function edit(op, imageId){
   if(key !== lastEdit || !["text","style"].includes(op.t)) undoList.push(v.html);
   if(undoList.length > 40) undoList.shift();
   lastEdit = key;
-  if(imageId || op.t === "swap" || op.t === "insert") op.newId = nextId++;
+  if(imageId || op.t === "swap" || op.t === "insert" || op.t.startsWith("para")) op.newId = nextId++;
   applyEdit(source, op, imageId ? nameOf(imageId) : "");
   tell({op, url:imageId ? state.images[imageId].d : ""});
   const html = sourceHtml();
@@ -594,17 +655,77 @@ function edit(op, imageId){
   saveSoon();
 }
 
+/* Chữ có sẵn trong code thì sửa được; chữ do JavaScript tạo ra khi chạy thì không */
+function isStatic(p){
+  const node = source.querySelector('[data-xuong="' + p.id + '"]'), t = node && p.n >= 0 && node.childNodes[p.n];
+  return !!t && t.nodeType === 3 && t.data === p.text;
+}
+const tidy = t => t.trim().replace(/[ \t]*\n[ \t]+/g, " ");
+const keepEdges = (old, v) => (/^\s/.test(old) ? " " : "") + v + (/\s$/.test(old) ? " " : ""); // giữ dấu cách với chữ bên cạnh
+
+function putBeside(panel, rect){ // đặt bảng cạnh phần được chọn, luôn nằm trong khung
+  const s = $("stage").getBoundingClientRect(), f = $("preview").getBoundingClientRect(), b = panel.getBoundingClientRect();
+  const x = f.left - s.left + rect.x, y = f.top - s.top + rect.y, clamp = (n, max) => Math.max(8, Math.min(n, max - 8));
+  const right = x + rect.w + 10, left = x - b.width - 10;
+  panel.style.left = clamp(right + b.width < s.width ? right : left > 0 ? left : s.width, s.width - b.width) + "px";
+  panel.style.top = clamp(y, s.height - b.height) + "px";
+}
+
+function openBlock(b){
+  const again = !$("blockPanel").hidden; // vừa thêm hoặc xóa đoạn thì giữ nguyên chỗ
+  $("panel").hidden = true; picked = null;
+  const items = b.items.filter(isStatic);
+  const NAMES = {h1:"Tiêu đề", h2:"Tiêu đề", h3:"Tiêu đề", h4:"Tiêu đề", p:"Đoạn văn", li:"Ý", button:"Nút bấm", a:"Liên kết", figcaption:"Chú thích"};
+  const total = {}, seen = {};
+  for(const it of items){ const k = NAMES[it.tag] || "Chữ"; total[k] = (total[k] || 0) + 1; }
+  $("bFields").replaceChildren(...items.map((it, i) => {
+    const kind = NAMES[it.tag] || "Chữ", box = document.createElement("div"), top = document.createElement("div"), label = document.createElement("label"), area = document.createElement("textarea");
+    seen[kind] = (seen[kind] || 0) + 1;
+    box.className = "field"; top.className = "top";
+    label.textContent = kind + (total[kind] > 1 ? " " + seen[kind] : ""); label.htmlFor = area.id = "bai" + i;
+    area.value = tidy(it.text);
+    const fit = () => { area.style.height = "auto"; area.style.height = Math.min(190, area.scrollHeight + 2) + "px"; };
+    area.oninput = () => { edit({t:"text", id:it.id, n:it.n, v:keepEdges(it.text, area.value)}); fit(); };
+    top.append(label);
+    if((it.tag === "p" || it.tag === "li") && items.filter(x => x.id === it.id).length === 1){
+      const del = document.createElement("button");
+      del.textContent = "Xóa đoạn"; del.setAttribute("aria-label", "Xóa " + label.textContent);
+      del.onclick = () => { edit({t:"del", id:it.id}); tell({block:b.id}); };
+      top.append(del);
+    }
+    box.append(top, area); box.fit = fit; return box;
+  }));
+  const last = items.filter(x => x.tag === "p").pop() || items.filter(x => /^h\d$/.test(x.tag)).pop();
+  $("bNone").hidden = items.length > 0;
+  $("bAdd").hidden = !last;
+  $("bAdd").onclick = () => {
+    if(last.tag === "p") edit({t:"para", id:last.id, v:"Viết nội dung mới ở đây."});
+    else edit({t:"paraNew", id:last.id, v:"Viết nội dung mới ở đây."});
+    tell({block:b.id});
+    addedFocus = true;
+  };
+  $("blockPanel").hidden = false;
+  [...$("bFields").children].forEach(x => x.fit());
+  if(!again) putBeside($("blockPanel"), b.rect);
+  else{ const h = $("stage").clientHeight, m = $("blockPanel"); m.style.top = Math.max(8, Math.min(m.offsetTop, h - m.offsetHeight - 8)) + "px"; }
+  if(addedFocus){
+    addedFocus = false;
+    const a = [...$("bFields").querySelectorAll("textarea")].filter(x => x.value === "Viết nội dung mới ở đây.").pop();
+    if(a){ a.focus(); a.select(); }
+  }
+}
+let addedFocus = false;
+
 function openPanel(p){
-  picked = p;
+  picked = p; $("blockPanel").hidden = true;
   const image = p.kind === "img" || p.kind === "svg", emoji = p.kind === "emoji", banner = p.areaTag === "header" || /banner|hero/i.test(p.areaName);
-  const node = source.querySelector('[data-xuong="' + p.id + '"]');
-  const real = !p.dyn && node && p.n >= 0 && node.childNodes[p.n] && node.childNodes[p.n].nodeType === 3 && node.childNodes[p.n].data === p.text;
+  const real = !p.dyn && isStatic(p);
   const show = (id, yes) => $(id).hidden = !yes;
   $("pName").textContent = image ? "Hình ảnh" : emoji ? "Biểu tượng" : p.n >= 0 ? "Chữ" : p.isBody ? "Cả trang" : banner ? "Banner" : "Khung nội dung";
   show("pDyn", p.dyn || (p.n >= 0 && !real && !emoji));
   show("pImage", image || emoji || p.dyn);
   $("pImage").textContent = p.dyn ? "Tải ảnh lên cho AI dùng" : image ? "Tải ảnh lên" : "Thay bằng ảnh";
-  show("pTextBox", real); $("pText").value = real ? p.text.trim() : "";
+  show("pTextBox", real); $("pText").value = real ? tidy(p.text) : "";
   show("pBg", !p.dyn && !image && !emoji);
   $("pBg").textContent = p.areaTag === "body" ? "Tải ảnh nền trang" : banner ? "Tải ảnh banner" : "Tải ảnh nền khung";
   $("pBg").classList.toggle("main", $("pImage").hidden);
@@ -614,12 +735,7 @@ function openPanel(p){
   show("pSizes", !p.dyn && (image || p.n >= 0));
   show("pInsert", !p.dyn); show("pDel", !p.dyn && !p.isBody); show("pUp", !p.isBody);
   $("panel").hidden = false;
-  // đặt bảng cạnh phần được chọn, luôn nằm trong khung
-  const s = $("stage").getBoundingClientRect(), f = $("preview").getBoundingClientRect(), b = $("panel").getBoundingClientRect();
-  const x = f.left - s.left + p.rect.x, y = f.top - s.top + p.rect.y, clamp = (n, max) => Math.max(8, Math.min(n, max - 8));
-  const right = x + p.rect.w + 10, left = x - b.width - 10;
-  $("panel").style.left = clamp(right + b.width < s.width ? right : left > 0 ? left : s.width, s.width - b.width) + "px";
-  $("panel").style.top = clamp(y, s.height - b.height) + "px";
+  putBeside($("panel"), p.rect);
 }
 
 function askAI(id){
@@ -639,7 +755,7 @@ function setupDesign(){
   $("tabDesign").onclick = () => showTab("design");
   $("preview").addEventListener("load", () => tell({design:mode === "design" && !!current()}));
   $("addImage").onclick = () => pickImage(askAI);
-  $("pClose").onclick = closePanel;
+  $("pClose").onclick = $("bClose").onclick = $("bDone").onclick = closePanel;
   $("pUp").onclick = () => tell({up:true});
   $("pImage").onclick = () => {
     const p = picked;
@@ -663,7 +779,7 @@ function setupDesign(){
       edit(op, id); tell({select:op.newId}); say("Đã chèn ảnh.");
     });
   };
-  $("pText").oninput = e => edit({t:"text", id:picked.id, n:picked.n, v:e.target.value});
+  $("pText").oninput = e => edit({t:"text", id:picked.id, n:picked.n, v:keepEdges(picked.text, e.target.value)});
   $("pColor").oninput = e => edit({t:"style", id:picked.id, css:{color:e.target.value}});
   $("pFill").oninput = e => edit({t:"style", id:picked.id, css:{background:e.target.value}});
   const resize = k => {
@@ -805,6 +921,7 @@ function setup(){
   addEventListener("message", e => {
     if(e.source !== $("preview").contentWindow || !e.data) return;
     if(e.data.xuongChon){ if(mode === "design") openPanel(e.data.xuongChon); return; }
+    if(e.data.xuongBai){ if(mode === "design") openBlock(e.data.xuongBai); return; }
     if(lastError) return; // giữ lỗi đầu tiên
     if(typeof e.data.xuongLoi === "string") showProblem("Sản phẩm đang có lỗi: " + e.data.xuongLoi.slice(0, 300));
     else if(e.data.xuongTrong) showProblem("Code đã chạy nhưng trang không có nội dung nào hiện ra.");
