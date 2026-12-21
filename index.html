@@ -220,12 +220,12 @@ input[type=text]{width:100%;min-height:42px;border:1px solid var(--line);border-
         <strong>Nộp bài</strong>
         <button class="btn" id="copyLink" disabled>Chép link demo</button>
         <button class="btn" id="copyCode" disabled>Chép code HTML</button>
-        <button class="btn main" id="downloadTxt" disabled>TẢI FILE .TXT</button>
+        <button class="btn main" id="downloadTxt" disabled>TẢI FILE ĐỂ NỘP</button>
         <button class="btn" id="download" disabled>Tải file .html</button>
         <span class="space"></span>
         <a class="btn" id="form" target="_blank" rel="noopener" hidden>Mở Google Form</a>
       </div>
-      <p id="linkNote">Khi có sản phẩm, em chép link hoặc code rồi dán vào Google Form.</p>
+      <p id="linkNote">Khi có sản phẩm, em bấm TẢI FILE ĐỂ NỘP rồi tải file đó lên Google Form.</p>
     </div>
   </section>
 
@@ -243,8 +243,8 @@ input[type=text]{width:100%;min-height:42px;border:1px solid var(--line);border-
       <button class="btn main wide" id="go"></button>
       <p class="message" id="message" role="status"></p>
       <div class="returnBox">
-        <button class="btn wide" id="upload">TẢI FILE LÊN</button>
-        <p class="hint">Mở sản phẩm từ file .txt hoặc .html có chứa code. Sản phẩm sẽ hiện ngay ở khung bên cạnh.</p>
+        <button class="btn wide" id="upload">Mở file đã lưu</button>
+        <p class="hint">Dùng để xem hoặc sửa tiếp sản phẩm từ file .txt, .html. Nút này không phải để nộp bài.</p>
         <input type="file" id="codeFile" accept=".txt,.html,.htm,text/plain,text/html" hidden>
       </div>
       <div class="returnBox" id="returnBox">
@@ -781,7 +781,7 @@ function save(){
   try{ localStorage.setItem(KEY, pack(state.versions)); }
   catch(e){
     try{ localStorage.setItem(KEY, pack(current() ? [current()] : [])); }
-    catch(e2){ if(!warned){ warned = true; say("Máy không tự lưu được bài. Em nhớ bấm TẢI FILE .TXT trước khi đóng trang.", true); } }
+    catch(e2){ if(!warned){ warned = true; say("Máy không tự lưu được bài. Em nhớ bấm TẢI FILE ĐỂ NỘP trước khi đóng trang.", true); } }
   }
 }
 let saveTimer;
@@ -832,14 +832,14 @@ function listVersions(){
 }
 
 async function updateNote(){
-  if(!current()){ $("linkNote").textContent = "Khi có sản phẩm, em chép link hoặc code rồi dán vào Google Form."; return; }
+  if(!current()){ $("linkNote").textContent = "Khi có sản phẩm, em bấm TẢI FILE ĐỂ NỘP rồi tải file đó lên Google Form."; return; }
   if(!/^https?:$/.test(location.protocol)){ $("linkNote").textContent = "Link demo chỉ gửi được cho người khác khi trang đã đưa lên GitHub Pages."; return; }
   try{
     const n = (await makeLink()).length;
     $("linkNote").textContent = n > MAX_LINK
       ? "Sản phẩm này quá lớn để nộp bằng link. Em hãy tải file và nộp file."
       : "Link dài " + n.toLocaleString("vi-VN") + " ký tự vì chứa cả sản phẩm. Em nhớ dán đủ, không cắt bớt. Sửa bài xong thì chép link mới."
-        + (usedIds(current().html).length ? " Ảnh trong link được thu nhỏ; muốn nộp ảnh nét thì bấm TẢI FILE .TXT." : "");
+        + (usedIds(current().html).length ? " Ảnh trong link được thu nhỏ; muốn ảnh nét thì nộp bằng file." : "");
   }catch(e){ $("linkNote").textContent = "Trình duyệt này chưa tạo được link. Em hãy cập nhật trình duyệt hoặc nộp code HTML."; }
 }
 
@@ -1316,7 +1316,12 @@ function setup(){
     a.download = ((state.title || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "san-pham") + end;
     document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   };
-  $("downloadTxt").onclick = () => { saveFile("text/plain", ".txt"); say("Đã tải file .txt về máy. Em tải file này lên Google Form để nộp bài."); };
+  $("downloadTxt").onclick = () => { 
+    saveFile("text/plain", ".txt");
+    const form = !$("form").hidden;
+    if(form) setTimeout(() => window.open($("form").href, "_blank", "noopener"), 600); // chờ file bắt đầu tải rồi mới mở form
+    say("File .txt đã được tải về máy (thường ở thư mục Tải xuống). " + (form ? "Trong Google Form vừa mở, em bấm Thêm tệp và chọn file này." : "Em mở Google Form của thầy cô, bấm Thêm tệp và chọn file này."));
+  };
   $("download").onclick = () => saveFile("text/html", ".html");
   $("upload").onclick = () => { $("codeFile").value = ""; $("codeFile").click(); };
   $("codeFile").onchange = e => openFile(e.target.files[0]).catch(() => say("Không đọc được file này. Em thử lại nhé.", true));
