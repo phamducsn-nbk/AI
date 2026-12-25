@@ -16,8 +16,17 @@ const CONFIG = {
   // Tên hiện ở đầu trang
   TEN_XUONG: "Xưởng sáng tạo AI",
 
+  // CÁCH NÊN DÙNG: cài file XuongAI.gs rồi dán link /exec vào đây.
+  // Học sinh chỉ nhập mã lớp: AI tạo sản phẩm ngay trên trang và có nút NỘP BÀI.
+  // Học sinh không phải đăng nhập công cụ AI nào, không dùng email cá nhân.
+  LINK_MAY_CHU: "",
+
   // Dán link Google Form nộp bài vào đây. Để trống thì nút nộp bài sẽ ẩn.
   LINK_GOOGLE_FORM: "",
+
+  // Dán link Apps Script của file NopBai.gs vào đây để hiện nút NỘP BÀI.
+  // Bài vào thẳng Google Drive của thầy cô, không giới hạn độ dài như Google Form.
+  LINK_NOP_BAI: "",
 
   // Để trống: học sinh chép lời nhắc sang công cụ AI rồi dán code về.
   // Dán link Apps Script (xem file Code.gs): trang tự gọi AI, bấm là ra sản phẩm.
@@ -107,6 +116,19 @@ select{min-height:42px;border:1px solid var(--line);border-radius:8px;background
 .field textarea,.field input{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;resize:vertical;background:#fff}
 .field input{min-height:42px;max-width:180px}
 .field small{color:var(--muted)}
+#understand{border:1px solid var(--line);border-radius:10px;padding:12px;background:#faf9ff;display:grid;gap:10px}
+#understand .row{display:grid;grid-template-columns:118px minmax(0,1fr);align-items:center;gap:8px}
+#understand .row label{margin:0;font-size:14px}
+#understand select{max-width:none;width:100%;min-height:38px}
+#features{display:flex;flex-wrap:wrap;gap:6px}
+#features button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:5px 10px;min-height:34px;font-size:14px}
+#features button[aria-pressed=true]{background:var(--violet-soft);border-color:var(--violet);color:var(--violet-dark);font-weight:600}
+#promptView{width:100%;height:220px;border:1px solid var(--line);border-radius:8px;padding:10px;font:12px/1.5 ui-monospace,Consolas,monospace;resize:vertical;background:#fff}
+.warn{color:var(--red);font-size:14px;font-weight:500}
+.labelRow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.labelRow label{margin:0}
+.btn.small{min-height:34px;padding:4px 12px;font-size:14px}
+#pasteBtn{background:var(--violet);border-color:var(--violet);color:#fff;font-weight:700}
 /* Trang vở ô li */
 .notebook{background:var(--paper);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;overflow-y:auto}
 .notebook header{padding:18px 22px 12px}
@@ -133,6 +155,12 @@ input[type=text]{width:100%;min-height:42px;border:1px solid var(--line);border-
 .message{min-height:22px;font-weight:500;color:var(--green)}
 .message.bad{color:var(--red)}
 
+#submitBox{border:0;border-radius:12px;padding:22px;width:min(420px,calc(100vw - 24px));color:var(--ink)}
+#submitBox::backdrop{background:#241a4d80}
+#submitForm,#submitFields{display:grid;gap:14px}
+#submitMsg{font-weight:500}
+#submitMsg.bad{color:var(--red)}
+#submitMsg.good{color:var(--green)}
 /* Trang demo khi mở bằng link */
 #viewer{height:100dvh;display:flex;flex-direction:column}
 #viewer .bar{padding:6px 14px;background:#fff;border-bottom:1px solid var(--line)}
@@ -218,6 +246,7 @@ input[type=text]{width:100%;min-height:42px;border:1px solid var(--line);border-
     <div class="submit">
       <div class="bar">
         <strong>Nộp bài</strong>
+        <button class="btn main" id="submit" hidden disabled>NỘP BÀI</button>
         <button class="btn" id="copyLink" disabled>Chép link demo</button>
         <button class="btn" id="copyCode" disabled>Chép code HTML</button>
         <button class="btn main" id="downloadTxt" disabled>TẢI FILE ĐỂ NỘP</button>
@@ -234,8 +263,19 @@ input[type=text]{width:100%;min-height:42px;border:1px solid var(--line);border-
     <div class="body">
       <div><label for="title">Tên sản phẩm</label><input type="text" id="title" maxlength="80" placeholder="Ví dụ: Hành trình giọt nước"></div>
       <div>
-        <label for="prompt" id="promptLabel">Em muốn làm gì?</label>
+        <div class="labelRow"><label for="prompt" id="promptLabel">Em muốn làm gì?</label><button class="btn small" type="button" id="copyPrompt">Chép lời nhắc</button></div>
         <textarea id="prompt" maxlength="4000" placeholder="Sản phẩm là gì, dành cho ai? Có những nội dung nào? Người xem bấm vào đâu, chuyện gì xảy ra? Màu sắc, hình ảnh ra sao?"></textarea>
+      </div>
+      <div id="understand" hidden>
+        <strong>Xưởng hiểu ý tưởng của em</strong>
+        <div class="row"><label for="uType">Loại sản phẩm</label><select id="uType"></select></div>
+        <div class="row"><label for="uSubject">Môn học</label><select id="uSubject"></select></div>
+        <div class="row"><label for="uLevel">Dành cho</label><select id="uLevel"></select></div>
+        <div class="row"><label for="uStyle">Màu sắc</label><select id="uStyle"></select></div>
+        <div><span class="label" style="font-size:14px">Thêm tính năng</span><div id="features"></div></div>
+        <p class="warn" id="uWarn" hidden></p>
+        <button class="btn plain" id="showPrompt" type="button">Xem lời nhắc đầy đủ</button>
+        <textarea id="promptView" readonly hidden aria-label="Lời nhắc đầy đủ"></textarea>
       </div>
       <div id="ideaBox"><span class="label">Bí ý tưởng? Chọn một mẫu rồi sửa lại</span><div class="ideas" id="ideas"></div></div>
       <div><button class="btn wide" id="addImage">Tải ảnh lên cho AI dùng</button></div>
@@ -248,14 +288,27 @@ input[type=text]{width:100%;min-height:42px;border:1px solid var(--line);border-
         <input type="file" id="codeFile" accept=".txt,.html,.htm,text/plain,text/html" hidden>
       </div>
       <div class="returnBox" id="returnBox">
-        <p class="hint">Dán lời nhắc vào công cụ AI mà thầy cô cho phép. Khi AI trả lời, chép toàn bộ câu trả lời và dán xuống đây.</p>
-        <div><label for="paste">Câu trả lời của AI</label><textarea id="paste" spellcheck="false" placeholder="Dán code AI trả về"></textarea></div>
+        <p class="hint">Thầy cô chưa bật AI trong xưởng, nên em dán lời nhắc vào công cụ AI mà thầy cô chỉ định. Khi AI trả lời, chép toàn bộ câu trả lời và dán xuống đây.</p>
+        <div><div class="labelRow"><label for="paste">Câu trả lời của AI</label><button class="btn small" type="button" id="pasteBtn">DÁN</button></div><textarea id="paste" spellcheck="false" placeholder="Dán code AI trả về"></textarea></div>
         <button class="btn wide" id="usePaste">Hiện sản phẩm</button>
       </div>
       <p class="hint">Không ghi họ tên đầy đủ, số điện thoại, địa chỉ hay mật khẩu. Chỉ dùng ảnh em được phép dùng, không đăng ảnh người khác khi chưa hỏi. AI có thể sai, em nhớ kiểm tra lại nội dung.</p>
     </div>
   </aside>
 </main>
+
+<dialog id="submitBox" aria-labelledby="submitTitle">
+  <form id="submitForm">
+    <h2 id="submitTitle">Nộp bài</h2>
+    <div id="submitFields">
+      <div><label for="sName">Họ và tên</label><input type="text" id="sName" maxlength="60" required autocomplete="off"></div>
+      <div><label for="sClass">Lớp</label><input type="text" id="sClass" maxlength="20" required autocomplete="off" placeholder="Ví dụ: 6A1"></div>
+      <p class="hint">Tên và lớp chỉ gửi cho thầy cô, không hiện trong link sản phẩm.</p>
+    </div>
+    <p id="submitMsg" role="status" hidden></p>
+    <div class="bar"><button class="btn main" id="sSend">Gửi bài</button><button class="btn main" type="button" id="sLink" hidden>Chép link sản phẩm</button><button class="btn" type="button" id="sClose">Đóng</button></div>
+  </form>
+</dialog>
 
 <main id="viewer" hidden>
   <div class="bar"><span id="viewTitle">Sản phẩm học sinh</span><span class="space"></span><a class="btn plain" id="toStudio">Mở xưởng</a></div>
@@ -267,7 +320,11 @@ input[type=text]{width:100%;min-height:42px;border:1px solid var(--line);border-
 "use strict";
 const $ = id => document.getElementById(id);
 const KEY = "xuong-sang-tao-ai-v1";
-const AUTO = /^https:\/\/script\.google\.com\//.test(CONFIG.LINK_APPS_SCRIPT.trim());
+const GAS = u => /^https:\/\/script\.google\.com\//.test((u || "").trim()) ? u.trim() : "";
+const SERVER = GAS(CONFIG.LINK_MAY_CHU);
+const AI_URL = SERVER || GAS(CONFIG.LINK_APPS_SCRIPT);
+const AUTO = !!AI_URL;
+const SUBMIT = SERVER || GAS(CONFIG.LINK_NOP_BAI);
 const MAX_LINK = 45000; // một ô Google Sheets chứa tối đa 50.000 ký tự
 const fresh = () => ({title:"", prompt:"", versions:[], at:-1, images:{}, nextImage:1});
 let mode = "view", source = null, picked = null, undoList = [], lastEdit = "", nextId = 0, stale = false;
@@ -327,17 +384,133 @@ let onFile = null;
 function pickImage(done){ onFile = done; $("file").value = ""; $("file").click(); }
 
 /* ---------- Lời nhắc gửi AI ---------- */
+/* ---------- Tự nhận diện ý tưởng và viết lời nhắc chuẩn ---------- */
+const plain = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
+const TYPES = {
+  game:{name:"Trò chơi", words:["tro choi","game","choi","diem","man choi","hung","ban ","ne ","dua","nhay","ran san moi","xep hinh","mang","vuot chuong ngai"],
+    spec:["Có màn hình bắt đầu (tên trò chơi, luật chơi 2 đến 3 dòng, nút Bắt đầu), màn hình chơi và màn hình kết thúc có điểm và nút Chơi lại.","Điều khiển bằng phím mũi tên và bằng chạm hoặc vuốt trên điện thoại, có nút điều khiển trên màn hình nếu cần.","Có điểm số, độ khó tăng dần, nút Tạm dừng.","Nhân vật và vật thể vẽ bằng emoji hoặc SVG, chuyển động mượt bằng requestAnimationFrame."],
+    extra:{"Đồng hồ đếm ngược":"Có đồng hồ đếm ngược, hết giờ thì kết thúc.","Nhiều màn":"Có ít nhất 3 màn, mỗi màn khó hơn.","Câu hỏi kiến thức":"Lồng câu hỏi kiến thức đúng môn học vào trò chơi, trả lời đúng được thưởng.","Kỷ lục":"Lưu và hiện điểm cao nhất trong lần chơi."}},
+  quiz:{name:"Câu đố, trắc nghiệm", words:["cau do","cau hoi","trac nghiem","kiem tra","quiz","dap an","on tap","do vui","rung chuong"],
+    spec:["Ít nhất 8 câu hỏi chính xác về kiến thức, mỗi câu 4 lựa chọn, chỉ một đáp án đúng.","Chọn xong thì tô màu đúng, sai và hiện giải thích ngắn, rồi có nút Câu tiếp theo.","Có thanh tiến độ, cuối bài hiện tổng điểm, lời nhận xét và nút Làm lại."],
+    extra:{"Đồng hồ mỗi câu":"Mỗi câu có đồng hồ đếm ngược 20 giây.","Xáo trộn câu":"Xáo trộn thứ tự câu hỏi và lựa chọn mỗi lần làm.","Gợi ý":"Mỗi câu có nút Gợi ý.","Xem lại bài":"Cuối bài cho xem lại các câu đã làm sai."}},
+  sim:{name:"Mô phỏng, thí nghiệm", words:["mo phong","thi nghiem","chu trinh","vong tuan hoan","mo hinh","quy luat","chuyen dong","phan ung","trong luc","quang hop","he mat troi"],
+    spec:["Có hình mô phỏng động vẽ bằng SVG hoặc canvas, giải thích đúng hiện tượng khoa học.","Có thanh kéo hoặc nút để thay đổi đại lượng, hình thay đổi ngay theo.","Bấm vào từng bộ phận hoặc giai đoạn thì hiện lời giải thích dễ hiểu.","Có nút Chạy, Dừng, Đặt lại."],
+    extra:{"Số liệu đo":"Hiện số liệu đo đổi theo thời gian.","Câu hỏi kiểm tra":"Cuối trang có 3 câu hỏi kiểm tra hiểu bài.","Chế độ từng bước":"Có chế độ xem từng bước với nút Tiếp."}},
+  story:{name:"Truyện tương tác", words:["truyen","cau chuyen","nhan vat","phieu luu","lua chon","ket thuc","co tich","hanh trinh"],
+    spec:["Ít nhất 6 cảnh, mỗi cảnh có hình minh họa đơn giản bằng emoji hoặc SVG, đoạn văn ngắn và 2 lựa chọn.","Các lựa chọn dẫn tới ít nhất 3 kết thúc khác nhau, kết thúc có bài học phù hợp lứa tuổi.","Có nút Quay lại cảnh trước và Chơi lại từ đầu."],
+    extra:{"Hành trang":"Nhân vật nhặt đồ vật và dùng ở cảnh sau.","Điểm tính cách":"Lựa chọn cộng điểm lòng tốt, dũng cảm và hiện ở kết thúc.","Chữ hiện dần":"Chữ trong mỗi cảnh hiện dần như đang kể."}},
+  cards:{name:"Thẻ học, từ vựng", words:["the hoc","flashcard","tu vung","ghi nho","lat the","hoc thuoc","cong thuc","dinh nghia"],
+    spec:["Ít nhất 12 thẻ, mặt trước là từ hoặc câu hỏi, mặt sau là nghĩa hoặc đáp án, bấm để lật có hiệu ứng.","Có nút Thẻ trước, Thẻ sau, Xáo trộn và đánh dấu Đã thuộc.","Hiện số thẻ đã thuộc trên tổng số."],
+    extra:{"Chế độ kiểm tra":"Có chế độ tự kiểm tra: gõ đáp án và chấm điểm.","Phát âm":"Nút nghe phát âm bằng speechSynthesis của trình duyệt.","Ghép cặp":"Có trò ghép cặp thẻ trước và thẻ sau."}},
+  slides:{name:"Bài thuyết trình", words:["thuyet trinh","slide","trinh chieu","bai trinh bay","bao cao"],
+    spec:["Từ 6 đến 10 trang chiếu, mỗi trang có tiêu đề, 3 đến 5 ý ngắn và một ảnh hoặc hình minh họa.","Chuyển trang bằng nút, phím mũi tên và vuốt, có số trang và thanh tiến độ.","Trang đầu là tên chủ đề, trang cuối là tổng kết."],
+    extra:{"Toàn màn hình":"Có nút trình chiếu toàn màn hình.","Câu hỏi cuối bài":"Trang cuối có 3 câu hỏi củng cố.","Ghi chú":"Mỗi trang có phần ghi chú người nói, bấm để hiện."}},
+  tool:{name:"Công cụ tính toán", words:["may tinh","cong cu","tinh toan","chuyen doi","quy doi","do luong","thoi gian bieu","ke hoach","bang tinh","giai phuong trinh"],
+    spec:["Có ô nhập rõ ràng, nút Tính và kết quả hiện nổi bật, kèm các bước giải hoặc cách tính.","Kiểm tra dữ liệu nhập sai và báo lỗi dễ hiểu.","Có ví dụ mẫu điền sẵn và nút Xóa."],
+    extra:{"Lịch sử":"Lưu lịch sử các lần tính trong phiên.","Biểu đồ":"Vẽ biểu đồ minh họa kết quả bằng SVG.","Giải thích":"Có phần giải thích công thức đã dùng."}},
+  page:{name:"Trang giới thiệu", words:["gioi thieu","trang web","quang ba","du lich","mon an","danh lam","lang nghe","nhan vat lich su","truong em","que em","san pham"],
+    spec:["Banner đầu trang có tiêu đề ấn tượng và câu giới thiệu ngắn.","Từ 3 đến 5 phần nội dung, mỗi phần có tiêu đề, đoạn văn và ảnh.","Có thanh điều hướng đến từng phần và chân trang."],
+    extra:{"Thư viện ảnh":"Có thư viện ảnh, bấm vào ảnh để phóng to.","Câu đố nhỏ":"Cuối trang có 3 câu đố về nội dung.","Dòng thời gian":"Có dòng thời gian các mốc quan trọng.","Bản đồ":"Có sơ đồ vị trí vẽ đơn giản bằng SVG."}}
+};
+const SUBJECTS = {"":"Tự nhận diện","Toán":["toan","phan so","hinh hoc","phuong trinh","so hoc","dai so"],"Ngữ văn":["van","tho","ngu phap","doc hieu","truyen ngan","tieng viet"],"Tiếng Anh":["tieng anh","english","tu vung"],"Khoa học tự nhiên":["khoa hoc","khtn","tuan hoan","bay hoi","vat ly","hoa hoc","sinh hoc","thi nghiem","te bao","nguyen to"],"Lịch sử":["lich su","trieu dai","chien thang","vua ","khoi nghia"],"Địa lí":["dia li","dia ly","ban do","khi hau","song ","nui ","chau "],"Tin học":["tin hoc","may tinh","thuat toan","lap trinh"],"Giáo dục công dân":["cong dan","dao duc","ky nang","an toan giao thong"],"Nghệ thuật":["am nhac","my thuat","hoi hoa"],"Môi trường":["moi truong","rac","tai che","o nhiem","trong cay"]};
+const LEVELS = {"":"Tự nhận diện","Tiểu học":"học sinh tiểu học, chữ to, câu ngắn, hình vui nhộn","THCS":"học sinh THCS","THPT":"học sinh THPT, nội dung có chiều sâu"};
+const STYLES = {"":"Để AI chọn hợp chủ đề","Tươi vui":"màu tươi sáng, bo tròn, vui nhộn","Nhẹ nhàng":"màu pastel nhẹ nhàng, nhiều khoảng trắng","Hiện đại":"nền tối hiện đại, màu nhấn nổi bật","Thiên nhiên":"tông xanh lá, nâu đất, gần gũi thiên nhiên","Cổ điển":"tông giấy cũ, chữ có chân, phong cách truyền thống"};
+const choice = {type:"", subject:"", level:"", style:"", features:[]}; // lựa chọn của học sinh, "" là để xưởng tự nhận
+
+function detect(text){
+  const t = " " + plain(text) + " ";
+  const score = k => TYPES[k].words.reduce((n, w) => n + (t.includes(w) ? (w.length > 6 ? 2 : 1) : 0), 0);
+  const type = Object.keys(TYPES).map(k => [k, score(k)]).sort((a, b) => b[1] - a[1])[0];
+  const subject = Object.keys(SUBJECTS).filter(Boolean).find(k => SUBJECTS[k].some(w => t.includes(w))) || "";
+  const g = t.match(/lop\s*(\d{1,2})\b/), n = g ? +g[1] : 0;
+  return {type:type[1] ? type[0] : "page", subject, grade:n, level:!n ? "" : n <= 5 ? "Tiểu học" : n <= 9 ? "THCS" : "THPT"};
+}
+const PRIVATE = [[/[\w.+-]+@[\w-]+\.[\w.]+/, "địa chỉ email"], [/(?:\+?84|\b0)(?:[\s.-]?\d){9}\b/, "số điện thoại"], [/mat khau|password|\bpass\b/, "mật khẩu"], [/so nha|duong .{0,20}phuong|\bdia chi nha\b/, "địa chỉ nhà"]];
+function privateBits(text){
+  const t = plain(text);
+  return PRIVATE.filter(([re]) => re.test(re.source.includes("@") || re.source.includes("84") ? text : t)).map(x => x[1]);
+}
+function settings(request){
+  const d = detect(request + " " + $("title").value);
+  const type = choice.type || d.type;
+  return {d, type, subject:choice.subject || d.subject, level:choice.level || d.level, style:choice.style, features:choice.features.filter(f => TYPES[type].extra[f])};
+}
+
 function buildPrompt(request){
-  const old = base();
+  const old = base(), z = settings(request), T = TYPES[z.type];
   const ids = usedIds(request + (old ? old.html : "")).filter(id => state.images[id]);
   const photos = ids.length ? "- Ảnh học sinh đã tải lên: " + ids.map(id => nameOf(id) + " (" + state.images[id].w + "x" + state.images[id].h + ")").join(", ") + ". Dùng đúng tên file này làm đường dẫn ảnh, giữ nguyên ở những chỗ đang dùng.\n" : "";
+  const brief = old ? "" : [
+    "THÔNG TIN SẢN PHẨM:",
+    "- Loại: " + T.name,
+    z.subject ? "- Môn học: " + z.subject : "",
+    z.level || z.d.grade ? "- Dành cho: " + (z.d.grade ? "học sinh lớp " + z.d.grade : LEVELS[z.level]) + (z.level === "Tiểu học" ? " (chữ to, câu ngắn, hình vui nhộn)" : "") : "",
+    "- Phong cách: " + (z.style ? STYLES[z.style] : "chọn màu sắc hài hòa, hợp chủ đề"),
+    "YÊU CẦU CHI TIẾT (hoàn thiện ý tưởng của học sinh, tự bổ sung nội dung kiến thức chính xác nếu mô tả còn thiếu):",
+    ...T.spec.map(x => "- " + x),
+    ...z.features.map(f => "- " + T.extra[f])
+  ].filter(Boolean).join("\n");
   return [
-    "Bạn là trợ lý giúp học sinh làm sản phẩm web. Hãy " + (old ? "chỉnh sửa sản phẩm hiện có" : "tạo một sản phẩm web") + " theo mô tả dưới đây.",
+    "Bạn là trợ lý giúp học sinh làm sản phẩm web. Hãy " + (old ? "chỉnh sửa sản phẩm hiện có" : "tạo một sản phẩm web hoàn chỉnh, chạy được ngay") + " theo mô tả dưới đây.",
     "TÊN SẢN PHẨM: " + ($("title").value.trim() || "Tự đặt tên phù hợp"),
     (old ? "YÊU CẦU CHỈNH SỬA:\n" : "MÔ TẢ CỦA HỌC SINH:\n") + request,
+    brief,
     old ? "CODE HIỆN TẠI:\n```html\n" + old.html + "\n```\nGiữ nguyên những phần không được yêu cầu sửa." : "",
-    "QUY TẮC:\n- Trả về MỘT file HTML hoàn chỉnh, CSS và JavaScript nằm trong file. Không dùng React, thư viện hay ảnh từ bên ngoài.\n- Trang giới thiệu, truyện, bài thuyết trình: có banner đầu trang bằng thẻ <header class=\"banner\"> và đặt ảnh ở chỗ phù hợp bằng <img src=\"anh-cho-trong.jpg\" alt=\"mô tả ảnh\"> viết sẵn trong HTML, có kích thước cố định và object-fit: cover. Học sinh sẽ tự tải ảnh của mình lên thay. Trò chơi, mô phỏng: vẽ hình bằng CSS, SVG hoặc emoji.\n" + photos + "- Để học sinh tự sửa được: bài viết, tiêu đề, đoạn văn viết sẵn trong HTML, không tạo bằng JavaScript. Dữ liệu mà JavaScript cần (câu hỏi, đáp án, lời thoại, thông báo, emoji nhân vật, thời gian, số mạng, điểm, tốc độ) đặt trong const TUY_CHINH = {...} ở đầu script, mỗi câu là một chuỗi riêng, mỗi con số có ghi chú tiếng Việt ở cuối dòng bằng //.\n- Chữ hiển thị bằng tiếng Việt, trừ khi mô tả yêu cầu khác. Kiến thức phải chính xác.\n- Dùng tốt trên điện thoại và máy tính, hỗ trợ cả chạm lẫn chuột, chữ dễ đọc.\n- Nội dung phù hợp lứa tuổi học sinh. Không thu thập thông tin cá nhân.\n- Code gọn, dưới 25.000 ký tự.\n- Chỉ trả về code trong một khối ```html, không giải thích."
+    "QUY TẮC:\n- Trả về MỘT file HTML hoàn chỉnh từ <!DOCTYPE html> đến </html>, CSS và JavaScript nằm trong file. Không dùng React, thư viện hay ảnh từ bên ngoài.\n- Trang giới thiệu, truyện, bài thuyết trình: có banner đầu trang bằng thẻ <header class=\"banner\"> và đặt ảnh ở chỗ phù hợp bằng <img src=\"anh-cho-trong.jpg\" alt=\"mô tả ảnh\"> viết sẵn trong HTML, có kích thước cố định và object-fit: cover. Học sinh sẽ tự tải ảnh của mình lên thay. Trò chơi, mô phỏng: vẽ hình bằng CSS, SVG hoặc emoji.\n" + photos + "- Để học sinh tự sửa được: bài viết, tiêu đề, đoạn văn viết sẵn trong HTML, không tạo bằng JavaScript. Dữ liệu mà JavaScript cần (câu hỏi, đáp án, lời thoại, thông báo, emoji nhân vật, thời gian, số mạng, điểm, tốc độ) đặt trong const TUY_CHINH = {...} ở đầu script, mỗi câu là một chuỗi riêng, mỗi con số có ghi chú tiếng Việt ở cuối dòng bằng //.\n- Chữ hiển thị bằng tiếng Việt, trừ khi mô tả yêu cầu khác. Kiến thức phải chính xác.\n- Dùng tốt trên điện thoại và máy tính, hỗ trợ cả chạm lẫn chuột, chữ dễ đọc, không có lỗi JavaScript.\n- Nội dung phù hợp lứa tuổi học sinh. Không thu thập thông tin cá nhân, không có ô nhập email, mật khẩu.\n- Code gọn, dưới 20.000 ký tự.\n- Chỉ trả về code trong một khối ```html, không giải thích."
   ].filter(Boolean).join("\n\n");
+}
+
+/* Bảng "Xưởng hiểu ý tưởng của em" cập nhật khi học sinh gõ */
+function fillSelect(el, map, auto){
+  el.replaceChildren(...Object.entries(map).map(([k, v]) => new Option(k === "" ? auto : k || v, k)));
+}
+function updateUnderstand(){
+  const text = $("prompt").value.trim(), edit = !!base();
+  $("understand").hidden = edit || text.length < 10;
+  const bad = privateBits(text);
+  $("uWarn").hidden = !bad.length;
+  $("uWarn").textContent = "Mô tả đang có " + bad.join(", ") + ". Em xóa đi rồi mới gửi nhé.";
+  if($("understand").hidden) return;
+  const z = settings(text), name = (map, k, d) => k ? k : d ? d + " (tự nhận)" : map;
+  $("uType").options[0].text = TYPES[z.d.type].name + " (tự nhận)";
+  $("uSubject").options[0].text = z.d.subject ? z.d.subject + " (tự nhận)" : "Chưa rõ";
+  $("uLevel").options[0].text = z.d.level ? (z.d.grade ? "Lớp " + z.d.grade : z.d.level) + " (tự nhận)" : "Chưa rõ";
+  const extra = TYPES[z.type].extra;
+  if($("features").dataset.type !== z.type){
+    $("features").dataset.type = z.type;
+    $("features").replaceChildren(...Object.keys(extra).map(f => {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = f;
+      b.setAttribute("aria-pressed", choice.features.includes(f));
+      b.onclick = () => {
+        const on = b.getAttribute("aria-pressed") !== "true";
+        b.setAttribute("aria-pressed", on);
+        choice.features = on ? [...choice.features, f] : choice.features.filter(x => x !== f);
+        saveChoice(); refreshPromptView();
+      };
+      return b;
+    }));
+  }
+  refreshPromptView();
+}
+function refreshPromptView(){ if(!$("promptView").hidden) $("promptView").value = buildPrompt($("prompt").value.trim()); }
+function saveChoice(){ state.choice = {...choice}; save(); }
+function setupUnderstand(){
+  fillSelect($("uType"), Object.fromEntries([["", ""], ...Object.entries(TYPES).map(([k, v]) => [v.name, k])]), "");
+  [...$("uType").options].forEach((o, i) => { if(i) o.value = Object.keys(TYPES)[i - 1]; });
+  fillSelect($("uSubject"), SUBJECTS, ""); fillSelect($("uLevel"), LEVELS, ""); fillSelect($("uStyle"), STYLES, "Để AI chọn hợp chủ đề");
+  Object.assign(choice, state.choice || {});
+  for(const [id, k] of [["uType","type"],["uSubject","subject"],["uLevel","level"],["uStyle","style"]]){
+    $(id).value = choice[k] || "";
+    $(id).onchange = e => { choice[k] = e.target.value; saveChoice(); updateUnderstand(); };
+  }
+  $("showPrompt").onclick = () => {
+    $("promptView").hidden = !$("promptView").hidden;
+    $("showPrompt").textContent = $("promptView").hidden ? "Xem lời nhắc đầy đủ" : "Ẩn lời nhắc";
+    refreshPromptView();
+  };
+  let t; const later = () => { clearTimeout(t); t = setTimeout(updateUnderstand, 250); };
+  $("prompt").addEventListener("input", later); $("title").addEventListener("input", later);
+  updateUnderstand();
 }
 
 const PAGE = /<!doctype html|<html[\s>]/i;
@@ -808,10 +981,11 @@ function render(){
   const v = current(), has = !!v;
   $("empty").hidden = has;
   $("problem").hidden = true; lastError = "";
-  for(const id of ["copyLink","copyCode","downloadTxt","download"]) $(id).disabled = !has;
+  for(const id of ["submit","copyLink","copyCode","downloadTxt","download"]) $(id).disabled = !has;
   $("ideaBox").hidden = !!base();
   $("promptLabel").textContent = base() ? "Em muốn sửa hay thêm gì?" : "Em muốn làm gì?";
-  $("go").textContent = AUTO ? (base() ? "Sửa sản phẩm" : "Tạo sản phẩm") : "Chép lời nhắc cho AI";
+  $("go").textContent = AUTO ? (base() ? "Sửa sản phẩm" : "Tạo sản phẩm") : "Hoàn thiện và chép lời nhắc";
+  if(typeof updateUnderstand === "function" && $("uType").options.length) updateUnderstand();
   listVersions();
   $("codeBox").value = has ? v.html : "";
   closePanel();
@@ -832,6 +1006,7 @@ function listVersions(){
 }
 
 async function updateNote(){
+  if(SUBMIT){ $("linkNote").textContent = current() ? "Bấm NỘP BÀI để gửi thẳng cho thầy cô, không cần chép code. Sửa bài xong thì nộp lại." : "Khi có sản phẩm, em bấm NỘP BÀI để gửi cho thầy cô."; return; }
   if(!current()){ $("linkNote").textContent = "Khi có sản phẩm, em bấm TẢI FILE ĐỂ NỘP rồi tải file đó lên Google Form."; return; }
   if(!/^https?:$/.test(location.protocol)){ $("linkNote").textContent = "Link demo chỉ gửi được cho người khác khi trang đã đưa lên GitHub Pages."; return; }
   try{
@@ -1103,6 +1278,42 @@ function askAI(id){
   say("Ảnh đã sẵn sàng. Em viết tiếp ảnh này dùng làm gì.");
 }
 
+/* ---------- Nộp bài thẳng vào Google Drive của thầy cô ---------- */
+function setupSubmit(){
+  if(!SUBMIT) return;
+  $("submit").hidden = false;
+  $("downloadTxt").classList.remove("main"); $("downloadTxt").textContent = "Tải file .txt"; $("download").hidden = true;
+  let sentId = "", sending = false;
+  const tellResult = (text, bad) => { $("submitMsg").hidden = !text; $("submitMsg").textContent = text; $("submitMsg").className = bad ? "bad" : "good"; };
+  const link = () => location.href.split("#")[0] + "#bai=" + sentId;
+  $("submit").onclick = () => {
+    try{ [$("sName").value, $("sClass").value] = JSON.parse(localStorage.getItem(KEY + "-ten")) || ["", ""]; }catch(e){}
+    $("submitFields").hidden = $("sSend").hidden = false; $("sLink").hidden = true; tellResult("");
+    $("submitBox").showModal();
+  };
+  $("submitBox").oncancel = e => { if(sending) e.preventDefault(); };
+  $("sClose").onclick = () => $("submitBox").close();
+  $("sLink").onclick = e => copyButton(e.currentTarget, link);
+  $("submitForm").onsubmit = async e => {
+    e.preventDefault();
+    if(sending) return;
+    const ten = $("sName").value.trim(), lop = $("sClass").value.trim().toUpperCase();
+    if(!ten || !lop) return tellResult("Em nhập đủ họ tên và lớp nhé.", true);
+    sending = true; $("sSend").disabled = $("sClose").disabled = true; tellResult("Đang gửi bài, em chờ một chút...");
+    try{
+      const res = await fetch(SUBMIT, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify({action:"nop", ten, lop, title:state.title, html:expand(current().html)})});
+      const d = await res.json();
+      if(!d.ok) throw new Error(d.error || "Chưa nộp được bài.");
+      sentId = d.id;
+      try{ localStorage.setItem(KEY + "-ten", JSON.stringify([ten, lop])); }catch(e){}
+      $("submitFields").hidden = $("sSend").hidden = true; $("sLink").hidden = false;
+      tellResult("Đã nộp bài thành công lúc " + new Date().toLocaleTimeString("vi-VN", {hour:"2-digit", minute:"2-digit"}) + ".");
+    }catch(err){
+      tellResult(err instanceof TypeError || err instanceof SyntaxError ? "Không gửi được. Em kiểm tra mạng rồi thử lại, hoặc đóng khung này, bấm Tải file .txt và gửi file cho thầy cô." : err.message, true);
+    }finally{ sending = false; $("sSend").disabled = $("sClose").disabled = false; }
+  };
+}
+
 function setupDesign(){
   new ResizeObserver(() => { // khung đổi chiều cao thì kéo bảng vào trong
     for(const m of [$("panel"), $("blockPanel")]) if(!m.hidden) m.style.top = Math.max(8, Math.min(parseFloat(m.style.top) || 8, $("stage").clientHeight - m.offsetHeight - 8)) + "px";
@@ -1180,9 +1391,9 @@ async function generate(request){
   const timer = setTimeout(() => controller && controller.abort("timeout"), 240000);
   $("busy").hidden = false; $("go").disabled = true; say("");
   try{
-    const res = await fetch(CONFIG.LINK_APPS_SCRIPT.trim(), {
+    const res = await fetch(AI_URL, {
       method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, signal,
-      body:JSON.stringify({classCode:$("classCode").value.trim(), request, prompt:buildPrompt(request)})
+      body:JSON.stringify({action:"tao", classCode:$("classCode").value.trim(), request, prompt:buildPrompt(request)})
     });
     const data = await res.json();
     if(!data.ok) throw new Error(data.error || "AI chưa trả lời được.");
@@ -1259,12 +1470,14 @@ async function start(){
   const request = $("prompt").value.trim();
   if(PAGE.test(request) && /<\/\w+>/.test(request)) return useCode(request); // dán nhầm code vào ô mô tả
   if(request.length < 10){ say("Em mô tả thêm một chút nhé.", true); $("prompt").focus(); return; }
+  const bad = privateBits(request);
+  if(bad.length){ say("Mô tả đang có " + bad.join(", ") + ". Em xóa thông tin cá nhân rồi gửi lại nhé.", true); $("prompt").focus(); return; }
   if(AUTO){
     if(!$("classCode").value.trim()){ say("Em nhập mã lớp trước nhé.", true); $("classCode").focus(); return; }
     return generate(request);
   }
   const ok = await copy(buildPrompt(request));
-  say(ok ? "Đã chép lời nhắc. Giờ em mở công cụ AI và dán vào." : "Trình duyệt không cho chép. Em thử lại bằng Chrome hoặc Edge.", !ok);
+  say(ok ? "Đã chép lời nhắc đã hoàn thiện. Em dán vào công cụ AI thầy cô chỉ định, rồi dán câu trả lời xuống ô bên dưới." : "Trình duyệt không cho chép. Em thử lại bằng Chrome hoặc Edge.", !ok);
 }
 
 /* ---------- Nút bấm ---------- */
@@ -1278,13 +1491,33 @@ function setup(){
   }catch(e){}
   $("title").value = state.title; $("prompt").value = state.prompt;
 
-  setupDesign();
+  setupDesign(); setupSubmit(); setupUnderstand();
+  $("copyPrompt").onclick = e => {
+    const request = $("prompt").value.trim();
+    if(request.length < 10){ say("Em viết mô tả trước rồi mới chép nhé.", true); $("prompt").focus(); return; }
+    const bad = privateBits(request);
+    if(bad.length){ say("Mô tả đang có " + bad.join(", ") + ". Em xóa đi rồi chép lại nhé.", true); return; }
+    copyButton(e.currentTarget, () => buildPrompt(request));
+    say("Đã chép lời nhắc đã hoàn thiện, gồm cả các lựa chọn trong bảng ý tưởng.");
+  };
+  $("pasteBtn").onclick = async () => {
+    try{
+      const text = await navigator.clipboard.readText();
+      if(!text.trim()) return say("Chưa có gì để dán. Em chép câu trả lời của AI trước nhé.", true);
+      $("paste").value = text;
+      useCode(text);
+    }catch(err){
+      $("paste").focus();
+      say("Trình duyệt chưa cho dán tự động. Em bấm vào ô bên dưới rồi nhấn Ctrl + V (trên điện thoại: giữ ngón tay rồi chọn Dán), sau đó bấm Hiện sản phẩm.", true);
+    }
+  };
+  $("paste").addEventListener("paste", () => setTimeout(() => { if(extractHtml($("paste").value)) useCode($("paste").value); }, 0)); // dán xong tự hiện sản phẩm
   for(const [name, text] of Object.entries(IDEAS)){
     const b = document.createElement("button");
     b.textContent = name;
     b.onclick = () => {
       if($("prompt").value.trim() && !Object.values(IDEAS).includes($("prompt").value) && !confirm("Thay phần em đã viết bằng mẫu này?")) return;
-      $("prompt").value = state.prompt = text; save(); $("prompt").focus();
+      $("prompt").value = state.prompt = text; save(); updateUnderstand(); $("prompt").focus();
     };
     $("ideas").append(b);
   }
@@ -1327,7 +1560,7 @@ function setup(){
   $("codeFile").onchange = e => openFile(e.target.files[0]).catch(() => say("Không đọc được file này. Em thử lại nhé.", true));
   $("reset").onclick = () => {
     if((state.versions.length || $("prompt").value) && !confirm("Bắt đầu bài mới? Bài đang làm sẽ bị xóa khỏi máy này.")) return;
-    state = fresh(); undoList = []; mode = "view"; $("title").value = $("prompt").value = $("paste").value = ""; save(); say(""); render();
+    state = fresh(); Object.assign(choice, {type:"", subject:"", level:"", style:"", features:[]}); ["uType","uSubject","uLevel","uStyle"].forEach(id => $(id).value = ""); $("features").dataset.type = ""; undoList = []; mode = "view"; $("title").value = $("prompt").value = $("paste").value = ""; save(); say(""); render();
   };
   $("fix").onclick = () => {
     $("prompt").value = state.prompt = lastError + "\nHãy tìm nguyên nhân, sửa lại và trả về một file HTML đầy đủ, có cả CSS và JavaScript bên trong.";
@@ -1347,17 +1580,26 @@ function setup(){
 /* ---------- Mở xưởng hoặc mở demo ---------- */
 let ready = false;
 async function route(){
-  const demo = location.hash.startsWith("#sp=");
+  const sent = location.hash.startsWith("#bai="), demo = sent || location.hash.startsWith("#sp=");
   $("viewer").hidden = !demo; $("studio").hidden = demo;
   if(!demo){ if(!ready){ ready = true; setup(); } return; }
   $("toStudio").href = location.href.split("#")[0] + "#";
   try{
-    const data = await unpack(location.hash.slice(4));
+    let data;
+    if(sent){
+      $("viewFrame").hidden = $("viewFail").hidden = true; $("viewTitle").textContent = "Đang mở sản phẩm...";
+      const d = await (await fetch(SUBMIT + "?id=" + encodeURIComponent(location.hash.slice(5)))).json();
+      if(!d.ok) throw new Error("missing");
+      data = {h:d.html, t:new DOMParser().parseFromString(d.html, "text/html").title.trim()};
+    }else data = await unpack(location.hash.slice(4));
     if(typeof data.h !== "string") throw new Error("bad");
     document.title = $("viewTitle").textContent = data.t || "Sản phẩm học sinh";
     $("viewFrame").hidden = false; $("viewFail").hidden = true;
     $("viewFrame").srcdoc = prepare(expand(data.h, data.i && typeof data.i === "object" ? data.i : {}));
-  }catch(e){ $("viewFrame").hidden = true; $("viewFail").hidden = false; }
+  }catch(e){
+    $("viewFrame").hidden = true; $("viewFail").hidden = false;
+    if(sent){ $("viewTitle").textContent = "Sản phẩm học sinh"; $("viewFail").querySelector("h2").textContent = "Chưa mở được sản phẩm"; $("viewFail").querySelector("p").textContent = "Bài có thể đã bị xóa, hoặc mạng đang có vấn đề. Hãy tải lại trang."; }
+  }
 }
 addEventListener("hashchange", route);
 route();
