@@ -129,6 +129,13 @@ select{min-height:42px;border:1px solid var(--line);border-radius:8px;background
 .labelRow label{margin:0}
 .btn.small{min-height:34px;padding:4px 12px;font-size:14px}
 #pasteBtn{background:var(--violet);border-color:var(--violet);color:#fff;font-weight:700}
+#sampleBox{margin-top:8px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:#fffdf3}
+#sampleBox summary{cursor:pointer;font-weight:600;color:var(--violet);min-height:30px;display:flex;align-items:center}
+#sampleBox[open]{display:grid;gap:8px}
+#samplePrompt{white-space:pre-wrap;margin:0;font:14px/1.55 var(--sans);background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px;max-height:300px;overflow:auto}
+#toolBox{display:grid;gap:6px}
+.toolRow{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:6px}
+.toolRow .btn{min-height:40px}
 /* Trang vở ô li */
 .notebook{background:var(--paper);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;overflow-y:auto}
 .notebook header{padding:18px 22px 12px}
@@ -137,14 +144,14 @@ select{min-height:42px;border:1px solid var(--line);border-radius:8px;background
 label,.label{font-weight:600;display:block;margin-bottom:6px}
 input[type=text]{width:100%;min-height:42px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:#fff}
 #prompt{
-  display:block;width:100%;height:226px;resize:vertical;border:1px solid var(--line);border-radius:8px;
-  padding:0 14px 0 50px;font:21px/32px var(--hand);color:var(--violet-dark);
+  display:block;width:100%;resize:vertical;border:1px solid var(--line);border-radius:8px;
+  padding:0 14px 0 50px;font:21px/32px var(--hand);height:320px;color:var(--violet-dark);
   background:
     linear-gradient(90deg,transparent 37px,var(--red) 37px,var(--red) 38px,transparent 38px),
     repeating-linear-gradient(#fff 0 31px,var(--rule) 31px 32px);
   background-attachment:scroll,local;
 }
-#prompt::placeholder{color:#716b90;opacity:1}
+#prompt::placeholder{color:#7a7496;opacity:1;font-size:18px}
 .hint{font-size:13px;color:var(--muted)}
 .ideas{display:flex;flex-wrap:wrap;gap:6px}
 .ideas button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:6px 11px;min-height:36px;font-size:14px}
@@ -264,7 +271,14 @@ input[type=text]{width:100%;min-height:42px;border:1px solid var(--line);border-
       <div><label for="title">Tên sản phẩm</label><input type="text" id="title" maxlength="80" placeholder="Ví dụ: Hành trình giọt nước"></div>
       <div>
         <div class="labelRow"><label for="prompt" id="promptLabel">Em muốn làm gì?</label><button class="btn small" type="button" id="copyPrompt">Chép lời nhắc</button></div>
-        <textarea id="prompt" maxlength="4000" placeholder="Sản phẩm là gì, dành cho ai? Có những nội dung nào? Người xem bấm vào đâu, chuyện gì xảy ra? Màu sắc, hình ảnh ra sao?"></textarea>
+        <textarea id="prompt" maxlength="4000" placeholder="Ví dụ: Tôi đang thiết kế một trang hoạt động cho lớp gồm các mục HỌC TẬP, VĂN NGHỆ, THỂ THAO, THAM QUAN - DÃ NGOẠI. Mỗi mục có tiêu đề, đoạn giới thiệu và 3 thẻ hoạt động có ảnh... (bấm “Xem câu lệnh mẫu” bên dưới)"></textarea>
+        <details id="sampleBox">
+          <summary id="sampleTitle">Xem câu lệnh mẫu: Trang hoạt động của lớp</summary>
+          <p class="hint" id="sampleIdea" hidden></p>
+          <p class="hint" id="sampleTip">Một câu lệnh tốt trả lời 5 ý: <b>1.</b> Sản phẩm là gì, cho ai xem. <b>2.</b> Bố cục gồm những phần nào. <b>3.</b> Mỗi phần có nội dung gì. <b>4.</b> Người xem bấm vào đâu thì chuyện gì xảy ra. <b>5.</b> Màu sắc, phong cách.</p>
+          <pre id="samplePrompt"></pre>
+          <div class="bar"><button class="btn small" type="button" id="useSample">Dùng mẫu này rồi sửa lại</button><button class="btn small" type="button" id="copySample">Chép mẫu</button></div>
+        </details>
       </div>
       <div id="understand" hidden>
         <strong>Xưởng hiểu ý tưởng của em</strong>
@@ -281,6 +295,11 @@ input[type=text]{width:100%;min-height:42px;border:1px solid var(--line);border-
       <div><button class="btn wide" id="addImage">Tải ảnh lên cho AI dùng</button></div>
       <div id="classBox" hidden><label for="classCode">Mã lớp</label><input type="text" id="classCode" autocomplete="off" placeholder="Thầy cô sẽ cho em mã này"></div>
       <button class="btn main wide" id="go"></button>
+      <div id="toolBox">
+        <span class="label" style="font-size:14px">Mở công cụ AI (lời nhắc được chép sẵn, em chỉ cần dán nếu ô chat còn trống)</span>
+        <div class="toolRow" id="tools"></div>
+        <p class="hint" id="toolNote"></p>
+      </div>
       <p class="message" id="message" role="status"></p>
       <div class="returnBox">
         <button class="btn wide" id="upload">Mở file đã lưu</button>
@@ -329,6 +348,18 @@ const MAX_LINK = 45000; // một ô Google Sheets chứa tối đa 50.000 ký t�
 const fresh = () => ({title:"", prompt:"", versions:[], at:-1, images:{}, nextImage:1});
 let mode = "view", source = null, picked = null, undoList = [], lastEdit = "", nextId = 0, stale = false;
 let state = fresh(), controller = null, lastError = "";
+
+const HINT_NEW = "GỢI Ý YÊU CẦU: Làm trang hoạt động của lớp.\nCÂU LỆNH MẪU:\nTôi muốn làm trang web hoạt động của lớp 7A cho các bạn và phụ huynh xem. Đầu trang có banner ghi tên lớp, khẩu hiệu và một ảnh. Thanh menu có 4 mục: HỌC TẬP, VĂN NGHỆ, THỂ THAO, THAM QUAN - DÃ NGOẠI, bấm vào thì cuộn tới mục đó. Mỗi mục có đoạn giới thiệu và 3 thẻ hoạt động gồm ảnh, tên, ngày và 2 câu mô tả. Mục THAM QUAN có thư viện ảnh bấm để phóng to. Màu xanh dương và vàng, chữ to, xem tốt trên điện thoại.";
+const HINT_EDIT = "GỢI Ý YÊU CẦU: Thêm mục KHEN THƯỞNG và đổi màu banner.\nCÂU LỆNH MẪU:\nEm muốn sửa trang như sau:\n1. Banner đổi sang tông xanh lá, giữ nguyên tên lớp và khẩu hiệu.\n2. Thêm mục KHEN THƯỞNG sau mục THỂ THAO và thêm vào menu, có 3 thẻ giống các mục khác.\n3. Thư viện ảnh có mũi tên trái, phải để xem ảnh trước, ảnh sau.\nGiữ nguyên các phần khác và chữ, ảnh em đã sửa.";
+const EDIT_PROMPT = "Em muốn sửa trang hiện tại như sau:\n\n1. Banner: đổi sang tông xanh lá cây tươi sáng, giữ nguyên tên lớp và khẩu hiệu.\n2. Thêm mục KHEN THƯỞNG ngay sau mục THỂ THAO và thêm vào thanh menu. Mục này có tiêu đề, một đoạn giới thiệu ngắn và 3 thẻ giống các mục khác: ảnh, tên giải thưởng, ngày nhận và 2 câu mô tả.\n3. Thư viện ảnh: khi bấm phóng to một ảnh, có nút mũi tên trái và phải để xem ảnh trước, ảnh sau. Bấm nút X hoặc bấm ra ngoài thì đóng ảnh.\n4. Thêm nút \"Lên đầu trang\" ở góc dưới bên phải, chỉ hiện khi cuộn xuống.\n\nGiữ nguyên các phần khác, giữ nguyên chữ và ảnh em đã sửa.";
+const SAMPLE_PROMPT = "Tôi đang thiết kế một trang web hoạt động của lớp 7A để các bạn trong lớp và phụ huynh cùng xem.\n\nBố cục trang:\n- Banner đầu trang có tên lớp, khẩu hiệu \"Đoàn kết - Chăm ngoan - Sáng tạo\" và một ảnh hoạt động của lớp.\n- Thanh menu có 4 mục: HỌC TẬP, VĂN NGHỆ, THỂ THAO, THAM QUAN - DÃ NGOẠI. Bấm vào mục nào thì trang cuộn tới mục đó.\n- Mỗi mục có tiêu đề, một đoạn giới thiệu ngắn và 3 thẻ hoạt động. Mỗi thẻ gồm ảnh, tên hoạt động, ngày diễn ra và 2 câu mô tả.\n\nNội dung từng mục:\n- HỌC TẬP: bảng vinh danh \"Bạn tiến bộ của tháng\" và lịch các bài kiểm tra sắp tới.\n- VĂN NGHỆ: các tiết mục lớp đã biểu diễn.\n- THỂ THAO: kết quả các giải đấu lớp đã tham gia.\n- THAM QUAN - DÃ NGOẠI: các chuyến đi đã tổ chức, có thư viện ảnh, bấm vào ảnh thì phóng to.\n- Chân trang ghi tên lớp và năm học.\n\nGiao diện: tông xanh dương và vàng tươi sáng, chữ to dễ đọc, xem tốt trên điện thoại.\nTên lớp, chữ và ảnh để ở dạng mẫu để chúng em tự sửa và tải ảnh lên sau.";
+
+/* Công cụ AI bên ngoài. Thầy cô xóa dòng nào không muốn học sinh dùng. q: true là tự điền lời nhắc vào ô chat. */
+const AI_TOOLS = [
+  {name:"ChatGPT", url:"https://chatgpt.com/", q:true, note:"dùng được không cần đăng nhập"},
+  {name:"Gemini", url:"https://gemini.google.com/app", note:"cần tài khoản Google"},
+  {name:"Copilot", url:"https://copilot.microsoft.com/", q:true, note:"cần tài khoản Microsoft"}
+];
 
 const IDEAS = {
   "Trò chơi": "Làm trò chơi hứng rác cho học sinh lớp 6. Người chơi di chuyển thùng rác bằng phím mũi tên hoặc chạm màn hình để hứng rác tái chế đang rơi. Hứng đúng được 10 điểm, hứng sai mất 1 mạng, có 3 mạng. Hết mạng thì hiện điểm và nút chơi lại. Màu xanh lá, vui tươi.",
@@ -408,11 +439,11 @@ const TYPES = {
   tool:{name:"Công cụ tính toán", words:["may tinh","cong cu","tinh toan","chuyen doi","quy doi","do luong","thoi gian bieu","ke hoach","bang tinh","giai phuong trinh"],
     spec:["Có ô nhập rõ ràng, nút Tính và kết quả hiện nổi bật, kèm các bước giải hoặc cách tính.","Kiểm tra dữ liệu nhập sai và báo lỗi dễ hiểu.","Có ví dụ mẫu điền sẵn và nút Xóa."],
     extra:{"Lịch sử":"Lưu lịch sử các lần tính trong phiên.","Biểu đồ":"Vẽ biểu đồ minh họa kết quả bằng SVG.","Giải thích":"Có phần giải thích công thức đã dùng."}},
-  page:{name:"Trang giới thiệu", words:["gioi thieu","trang web","quang ba","du lich","mon an","danh lam","lang nghe","nhan vat lich su","truong em","que em","san pham"],
+  page:{name:"Trang giới thiệu", words:["gioi thieu","trang web","quang ba","du lich","mon an","danh lam","lang nghe","nhan vat lich su","truong em","que em","san pham","trang hoat dong","hoat dong cua lop","trang lop","van nghe","the thao","ngoai khoa","da ngoai"],
     spec:["Banner đầu trang có tiêu đề ấn tượng và câu giới thiệu ngắn.","Từ 3 đến 5 phần nội dung, mỗi phần có tiêu đề, đoạn văn và ảnh.","Có thanh điều hướng đến từng phần và chân trang."],
     extra:{"Thư viện ảnh":"Có thư viện ảnh, bấm vào ảnh để phóng to.","Câu đố nhỏ":"Cuối trang có 3 câu đố về nội dung.","Dòng thời gian":"Có dòng thời gian các mốc quan trọng.","Bản đồ":"Có sơ đồ vị trí vẽ đơn giản bằng SVG."}}
 };
-const SUBJECTS = {"":"Tự nhận diện","Toán":["toan","phan so","hinh hoc","phuong trinh","so hoc","dai so"],"Ngữ văn":["van","tho","ngu phap","doc hieu","truyen ngan","tieng viet"],"Tiếng Anh":["tieng anh","english","tu vung"],"Khoa học tự nhiên":["khoa hoc","khtn","tuan hoan","bay hoi","vat ly","hoa hoc","sinh hoc","thi nghiem","te bao","nguyen to"],"Lịch sử":["lich su","trieu dai","chien thang","vua ","khoi nghia"],"Địa lí":["dia li","dia ly","ban do","khi hau","song ","nui ","chau "],"Tin học":["tin hoc","may tinh","thuat toan","lap trinh"],"Giáo dục công dân":["cong dan","dao duc","ky nang","an toan giao thong"],"Nghệ thuật":["am nhac","my thuat","hoi hoa"],"Môi trường":["moi truong","rac","tai che","o nhiem","trong cay"]};
+const SUBJECTS = {"":"Tự nhận diện","Toán":["toan","phan so","hinh hoc","phuong trinh","so hoc","dai so"],"Ngữ văn":["ngu van","mon van","bai van","bai tho","nha tho","ngu phap","doc hieu","truyen ngan","tieng viet"],"Tiếng Anh":["tieng anh","english","tu vung"],"Khoa học tự nhiên":["khoa hoc","khtn","tuan hoan","bay hoi","vat ly","hoa hoc","sinh hoc","thi nghiem","te bao","nguyen to"],"Lịch sử":["lich su","trieu dai","chien thang","vua ","khoi nghia"],"Địa lí":["dia li","dia ly","ban do","khi hau","song ","nui ","chau "],"Tin học":["tin hoc","may tinh","thuat toan","lap trinh"],"Giáo dục công dân":["cong dan","dao duc","ky nang","an toan giao thong"],"Nghệ thuật":["am nhac","my thuat","hoi hoa"],"Môi trường":["moi truong","rac","tai che","o nhiem","trong cay"]};
 const LEVELS = {"":"Tự nhận diện","Tiểu học":"học sinh tiểu học, chữ to, câu ngắn, hình vui nhộn","THCS":"học sinh THCS","THPT":"học sinh THPT, nội dung có chiều sâu"};
 const STYLES = {"":"Để AI chọn hợp chủ đề","Tươi vui":"màu tươi sáng, bo tròn, vui nhộn","Nhẹ nhàng":"màu pastel nhẹ nhàng, nhiều khoảng trắng","Hiện đại":"nền tối hiện đại, màu nhấn nổi bật","Thiên nhiên":"tông xanh lá, nâu đất, gần gũi thiên nhiên","Cổ điển":"tông giấy cũ, chữ có chân, phong cách truyền thống"};
 const choice = {type:"", subject:"", level:"", style:"", features:[]}; // lựa chọn của học sinh, "" là để xưởng tự nhận
@@ -422,7 +453,7 @@ function detect(text){
   const score = k => TYPES[k].words.reduce((n, w) => n + (t.includes(w) ? (w.length > 6 ? 2 : 1) : 0), 0);
   const type = Object.keys(TYPES).map(k => [k, score(k)]).sort((a, b) => b[1] - a[1])[0];
   const subject = Object.keys(SUBJECTS).filter(Boolean).find(k => SUBJECTS[k].some(w => t.includes(w))) || "";
-  const g = t.match(/lop\s*(\d{1,2})\b/), n = g ? +g[1] : 0;
+  const g = t.match(/lop\s*(\d{1,2})(?!\d)/), n = g ? +g[1] : 0;
   return {type:type[1] ? type[0] : "page", subject, grade:n, level:!n ? "" : n <= 5 ? "Tiểu học" : n <= 9 ? "THCS" : "THPT"};
 }
 const PRIVATE = [[/[\w.+-]+@[\w-]+\.[\w.]+/, "địa chỉ email"], [/(?:\+?84|\b0)(?:[\s.-]?\d){9}\b/, "số điện thoại"], [/mat khau|password|\bpass\b/, "mật khẩu"], [/so nha|duong .{0,20}phuong|\bdia chi nha\b/, "địa chỉ nhà"]];
@@ -492,6 +523,18 @@ function updateUnderstand(){
   }
   refreshPromptView();
 }
+/* Ô mô tả trống thì cao vừa đủ để hiện trọn câu lệnh mẫu */
+function fitPrompt(){
+  const a = $("prompt");
+  if(a.value || !a.offsetWidth) return;
+  const m = a.cloneNode(); m.removeAttribute("id");
+  const cs = getComputedStyle(a);
+  m.style.cssText = "position:absolute;visibility:hidden;height:0;box-sizing:border-box;border:1px solid;width:" + a.offsetWidth + "px;padding:" + cs.padding + ";font-family:" + cs.fontFamily + ";line-height:" + cs.lineHeight + ";font-size:" + getComputedStyle(a, "::placeholder").fontSize;
+  m.value = a.placeholder; a.after(m);
+  const need = m.scrollHeight + 8; m.remove();
+  a.style.height = Math.max(256, Math.ceil(need / 32) * 32 + 2) + "px";
+}
+addEventListener("resize", () => fitPrompt());
 function refreshPromptView(){ if(!$("promptView").hidden) $("promptView").value = buildPrompt($("prompt").value.trim()); }
 function saveChoice(){ state.choice = {...choice}; save(); }
 function setupUnderstand(){
@@ -984,6 +1027,17 @@ function render(){
   for(const id of ["submit","copyLink","copyCode","downloadTxt","download"]) $(id).disabled = !has;
   $("ideaBox").hidden = !!base();
   $("promptLabel").textContent = base() ? "Em muốn sửa hay thêm gì?" : "Em muốn làm gì?";
+  const editing = !!base();
+  $("prompt").placeholder = editing ? HINT_EDIT : HINT_NEW;
+  requestAnimationFrame(fitPrompt);
+  $("sampleTitle").textContent = editing ? "Xem câu lệnh sửa mẫu" : "Xem câu lệnh mẫu: Trang hoạt động của lớp";
+  $("sampleIdea").hidden = !editing;
+  $("sampleIdea").innerHTML = "<b>Yêu cầu gợi ý:</b> Thêm mục KHEN THƯỞNG, đổi màu banner và làm thư viện ảnh xem được từng ảnh. Câu lệnh viết như sau:";
+  $("sampleTip").innerHTML = editing
+    ? "Một yêu cầu sửa tốt: <b>đánh số từng việc</b>, nói rõ <b>sửa ở phần nào</b>, <b>sửa thành gì</b>, và <b>phần nào giữ nguyên</b>. Mỗi lần chỉ nên sửa 3 đến 5 việc."
+    : "Một câu lệnh tốt trả lời 5 ý: <b>1.</b> Sản phẩm là gì, cho ai xem. <b>2.</b> Bố cục gồm những phần nào. <b>3.</b> Mỗi phần có nội dung gì. <b>4.</b> Người xem bấm vào đâu thì chuyện gì xảy ra. <b>5.</b> Màu sắc, phong cách.";
+  $("samplePrompt").textContent = editing ? EDIT_PROMPT : SAMPLE_PROMPT;
+  $("sampleBox").open = false;
   $("go").textContent = AUTO ? (base() ? "Sửa sản phẩm" : "Tạo sản phẩm") : "Hoàn thiện và chép lời nhắc";
   if(typeof updateUnderstand === "function" && $("uType").options.length) updateUnderstand();
   listVersions();
@@ -1491,7 +1545,39 @@ function setup(){
   }catch(e){}
   $("title").value = state.title; $("prompt").value = state.prompt;
 
+  $("prompt").placeholder = HINT_NEW;
+  requestAnimationFrame(fitPrompt); document.fonts && document.fonts.ready.then(fitPrompt);
   setupDesign(); setupSubmit(); setupUnderstand();
+  $("useSample").onclick = () => {
+    const text = $("samplePrompt").textContent;
+    if($("prompt").value.trim() && $("prompt").value !== text && !confirm("Thay phần em đã viết bằng câu lệnh mẫu?")) return;
+    $("prompt").value = state.prompt = text;
+    if(!base() && !$("title").value.trim()) $("title").value = state.title = "Hoạt động lớp 7A";
+    save(); updateUnderstand(); $("sampleBox").open = false; $("prompt").focus();
+    say(base() ? "Đã điền câu lệnh sửa mẫu. Em đổi lại các việc cần sửa cho đúng sản phẩm của mình nhé." : "Đã điền câu lệnh mẫu. Em sửa tên lớp, các mục và nội dung theo ý mình nhé.");
+  };
+  $("copySample").onclick = e => copyButton(e.currentTarget, () => $("samplePrompt").textContent);
+  /* Nút sang công cụ AI: chép lời nhắc trước rồi mới mở trang, để học sinh dán được ngay */
+  $("toolBox").hidden = AUTO;
+  $("toolNote").textContent = AI_TOOLS.map(t => t.name + " " + t.note).join(". ") + ". Không đăng nhập bằng email cá nhân nếu thầy cô chưa cho phép.";
+  $("tools").replaceChildren(...AI_TOOLS.map(t => {
+    const b = document.createElement("button");
+    b.className = "btn"; b.type = "button"; b.textContent = t.name;
+    b.onclick = () => {
+      const request = $("prompt").value.trim();
+      if(request.length < 10){ say("Em viết mô tả trước, rồi mới mở công cụ AI nhé.", true); $("prompt").focus(); return; }
+      const bad = privateBits(request);
+      if(bad.length){ say("Mô tả đang có " + bad.join(", ") + ". Em xóa đi rồi thử lại nhé.", true); return; }
+      const text = buildPrompt(request);
+      const copied = navigator.clipboard ? navigator.clipboard.writeText(text).then(() => true, () => false) : Promise.resolve(false);
+      const fill = t.q && encodeURIComponent(text).length < 7000;
+      window.open(t.url + (fill ? "?q=" + encodeURIComponent(text) : ""), "_blank", "noopener");
+      copied.then(ok => say(ok
+        ? "Đã chép lời nhắc và mở " + t.name + ". " + (fill ? "Nếu ô chat chưa có chữ, em" : "Em") + " bấm vào ô chat, nhấn Ctrl + V rồi gửi. Khi AI trả lời xong, chép code và bấm DÁN ở ô bên dưới."
+        : "Đã mở " + t.name + ". Em quay lại đây bấm “Chép lời nhắc” rồi dán vào ô chat nhé.", !ok));
+    };
+    return b;
+  }));
   $("copyPrompt").onclick = e => {
     const request = $("prompt").value.trim();
     if(request.length < 10){ say("Em viết mô tả trước rồi mới chép nhé.", true); $("prompt").focus(); return; }
